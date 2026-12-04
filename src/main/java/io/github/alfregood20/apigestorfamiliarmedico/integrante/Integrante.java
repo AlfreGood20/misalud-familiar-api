@@ -4,11 +4,14 @@ import io.github.alfregood20.apigestorfamiliarmedico.alergia.IntegranteAlergia;
 import io.github.alfregood20.apigestorfamiliarmedico.familia.Familia;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.enums.ParentescoEnum;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.enums.SexoEnum;
+import io.github.alfregood20.apigestorfamiliarmedico.integrante.enums.EstadoSaludEnum;
+import io.github.alfregood20.apigestorfamiliarmedico.padecimiento.IntegrantePadecimiento;
 import io.github.alfregood20.apigestorfamiliarmedico.usuario.Usuario;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.enums.TipoSangreEnum;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -68,10 +71,19 @@ public class Integrante {
     @Column(nullable = false, length = 20)
     private ParentescoEnum parentesco;
 
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    @ColumnDefault("'SANO'")
+    @Column(name = "estado_salud", nullable = false, length = 20)
+    private EstadoSaludEnum estadoSalud = EstadoSaludEnum.SANO;
+
     @CreationTimestamp
     @Column(name = "fecha_registro", updatable = false, nullable = false)
     private LocalDateTime fechaRegistro;
 
     @OneToMany(cascade = CascadeType.REMOVE, mappedBy = "integrante", orphanRemoval = true)
     public List<IntegranteAlergia> integranteAlergia;
+
+    @OneToMany(cascade = CascadeType.REMOVE, mappedBy = "integrante", orphanRemoval = true)
+    public List<IntegrantePadecimiento> integrantePadecimientos;
 }

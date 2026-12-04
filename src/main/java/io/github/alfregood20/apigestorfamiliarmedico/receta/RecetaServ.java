@@ -263,6 +263,7 @@ public class RecetaServ {
                 response.getEstatura(),
                 response.getSexo(),
                 response.getTipoSangre(),
+                response.getEstadoSalud(),
                 response.getParentesco(),
                 response.getFechaRegistro()
         );

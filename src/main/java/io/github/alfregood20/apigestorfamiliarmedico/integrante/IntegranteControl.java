@@ -3,10 +3,14 @@ package io.github.alfregood20.apigestorfamiliarmedico.integrante;
 import io.github.alfregood20.apigestorfamiliarmedico.alergia.dto.IntegranteAlergiaRequest;
 import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
 import io.github.alfregood20.apigestorfamiliarmedico.consultas.dto.ConsultaResponse;
+import io.github.alfregood20.apigestorfamiliarmedico.estudio.dto.EstudioLaboratorioResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.dto.CartillaVacunacionResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.dto.IntegranteDetalleResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.dto.IntegranteRequest;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.dto.IntegranteResponse;
+import io.github.alfregood20.apigestorfamiliarmedico.padecimiento.dto.ActualizarIntegrantePadecimientoRequest;
+import io.github.alfregood20.apigestorfamiliarmedico.padecimiento.dto.IntegrantePadecimientoRequest;
+import io.github.alfregood20.apigestorfamiliarmedico.receta.dto.RecetaResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.vacunas.enums.EstadoVacunaEnum;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -82,6 +86,62 @@ public class IntegranteControl {
     }
 
     @Operation(
+            summary = "Quitar alergia de un integrante de la familia",
+            description = "**ROLE:** ADMIN"
+    )
+    @DeleteMapping("/{idIntegrante}/alergias/{idAlergia}")
+    public ResponseEntity<IntegranteDetalleResponse> quitarAlergia(
+            @AuthenticationPrincipal CustomUserDetails usuario,
+            @PathVariable Long idIntegrante,
+            @PathVariable Long idAlergia
+    ) {
+        return ResponseEntity.ok(integranteServc.quitarAlergia(usuario, idIntegrante, idAlergia));
+    }
+
+    @Operation(
+            summary = "Añadir padecimiento a un integrante de la familia",
+            description = "**ROLE:** ADMIN"
+    )
+    @PostMapping("/{idIntegrante}/padecimientos")
+    public ResponseEntity<IntegranteDetalleResponse> asignarPadecimiento(
+            @AuthenticationPrincipal CustomUserDetails usuario,
+            @PathVariable Long idIntegrante,
+            @RequestBody @Valid IntegrantePadecimientoRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(integranteServc.asignarlePadecimiento(usuario, idIntegrante, request));
+    }
+
+    @Operation(
+            summary = "Quitar padecimiento de un integrante de la familia",
+            description = "**ROLE:** ADMIN"
+    )
+    @DeleteMapping("/{idIntegrante}/padecimientos/{idPadecimiento}")
+    public ResponseEntity<IntegranteDetalleResponse> quitarPadecimiento(
+            @AuthenticationPrincipal CustomUserDetails usuario,
+            @PathVariable Long idIntegrante,
+            @PathVariable Long idPadecimiento
+    ) {
+        return ResponseEntity.ok(integranteServc.quitarPadecimiento(usuario, idIntegrante, idPadecimiento));
+    }
+
+    @Operation(
+            summary = "Actualizar datos de un padecimiento de un integrante",
+            description = "Actualiza únicamente los campos enviados. **ROLE:** ADMIN"
+    )
+    @PatchMapping("/{idIntegrante}/padecimientos/{idPadecimiento}")
+    public ResponseEntity<IntegranteDetalleResponse> actualizarPadecimiento(
+            @AuthenticationPrincipal CustomUserDetails usuario,
+            @PathVariable Long idIntegrante,
+            @PathVariable Long idPadecimiento,
+            @RequestBody @Valid ActualizarIntegrantePadecimientoRequest request
+    ) {
+        return ResponseEntity.ok(integranteServc.actualizarPadecimiento(
+                usuario, idIntegrante, idPadecimiento, request
+        ));
+    }
+
+    @Operation(
             summary = "Obtener detalle de un integrante de la familia",
             description = "**ROLES:** ADMIN y CUIDADOR"
     )
@@ -117,6 +177,32 @@ public class IntegranteControl {
             @ParameterObject @PageableDefault(size = 5, sort = "fechaConsulta", direction = Sort.Direction.ASC) Pageable pageable
     ){
         return ResponseEntity.ok(integranteServc.obtenerConsultas(usuario, idIntegrante, pageable));
+    }
+
+    @Operation(
+            summary = "Obtener los estudios de laboratorio de un integrante",
+            description = "**ROLES:** ADMIN y CUIDADOR"
+    )
+    @GetMapping("/{idIntegrante}/estudios")
+    public ResponseEntity<Page<EstudioLaboratorioResponse>> obtenerEstudios(
+            @AuthenticationPrincipal CustomUserDetails usuario,
+            @PathVariable Long idIntegrante,
+            @ParameterObject @PageableDefault(size = 5, sort = "fechaEstudio", direction = Sort.Direction.DESC) Pageable pageable
+    ) {
+        return ResponseEntity.ok(integranteServc.obtenerEstudios(usuario, idIntegrante, pageable));
+    }
+
+    @Operation(
+            summary = "Obtener las recetas médicas de un integrante",
+            description = "**ROLES:** ADMIN y CUIDADOR"
+    )
+    @GetMapping("/{idIntegrante}/recetas")
+    public ResponseEntity<Page<RecetaResponse>> obtenerRecetas(
+            @AuthenticationPrincipal CustomUserDetails usuario,
+            @PathVariable Long idIntegrante,
+            @ParameterObject @PageableDefault(size = 5, sort = "fechaEmision", direction = Sort.Direction.DESC) Pageable pageable
+    ) {
+        return ResponseEntity.ok(integranteServc.obtenerRecetas(usuario, idIntegrante, pageable));
     }
 
     @Operation(

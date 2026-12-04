@@ -200,6 +200,7 @@ public class ConsultaServ {
                 response.getEstatura(),
                 response.getSexo(),
                 response.getTipoSangre(),
+                response.getEstadoSalud(),
                 response.getParentesco(),
                 response.getFechaRegistro()
         );

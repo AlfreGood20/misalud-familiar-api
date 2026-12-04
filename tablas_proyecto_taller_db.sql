@@ -37,6 +37,7 @@ CREATE TABLE integrantes (
     estatura_cm DECIMAL(5,2) NULL,
     sexo VARCHAR(15) NOT NULL,
     tipo_sangre VARCHAR(20) NOT NULL DEFAULT 'SIN_DEFINIR',
+    estado_salud VARCHAR(20) NOT NULL DEFAULT 'SANO',
     parentesco VARCHAR(20) NOT NULL,
     fecha_registro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -44,6 +45,9 @@ CREATE TABLE integrantes (
     CONSTRAINT chk_integrantes_estatura CHECK (estatura_cm IS NULL OR estatura_cm > 0),
     
     CONSTRAINT chk_integrantes_sexo CHECK (sexo IN ('MASCULINO','FEMENINO')),
+    CONSTRAINT chk_integrantes_estado_salud CHECK (estado_salud IN
+            ('SANO', 'ESTABLE', 'EN_TRATAMIENTO', 'EN_OBSERVACION', 'DELICADO')
+    ),
     CONSTRAINT chk_integrantes_tipo_sangre CHECK 
 		(tipo_sangre IN (
 			'A_POSITIVO','A_NEGATIVO',
@@ -105,6 +109,35 @@ CREATE TABLE integrante_alergias (
     PRIMARY KEY (id_integrante, id_alergia),
     FOREIGN KEY (id_integrante) REFERENCES integrantes(id_integrante) ON DELETE CASCADE ,
     FOREIGN KEY (id_alergia) REFERENCES alergias(id_alergia)
+);
+
+CREATE TABLE padecimientos (
+    id_padecimiento BIGINT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(200) NOT NULL UNIQUE,
+    tipo VARCHAR(30) NOT NULL DEFAULT 'CRONICO',
+    descripcion TEXT NULL,
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
+
+    CONSTRAINT chk_padecimientos_tipo CHECK (tipo IN (
+        'CRONICO', 'CONGENITO', 'AUTOINMUNE', 'MENTAL',
+        'METABOLICO', 'CARDIOVASCULAR', 'RESPIRATORIO', 'OTRO'
+    ))
+);
+
+CREATE TABLE integrante_padecimientos (
+    id_integrante BIGINT NOT NULL,
+    id_padecimiento BIGINT NOT NULL,
+    fecha_diagnostico DATE NULL,
+    estado VARCHAR(20) NOT NULL DEFAULT 'ACTIVO',
+    observaciones VARCHAR(500) NULL,
+    fecha_registro TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_integrante_padecimientos_estado CHECK (
+        estado IN ('ACTIVO', 'CONTROLADO', 'EN_REMISION')
+    ),
+    PRIMARY KEY (id_integrante, id_padecimiento),
+    FOREIGN KEY (id_integrante) REFERENCES integrantes(id_integrante) ON DELETE CASCADE,
+    FOREIGN KEY (id_padecimiento) REFERENCES padecimientos(id_padecimiento)
 );
 
 CREATE TABLE medicamentos (
@@ -302,4 +335,3 @@ CREATE TABLE tomas_programadas (
 );
 
 SHOW TABLES;
-

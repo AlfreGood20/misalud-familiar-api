@@ -117,12 +117,14 @@ public class SecurityConfig {
                                 "/vacunas/**",
                                 "/esquemas-vacunacion/**",
                                 "/alergias/**",
+                                "/padecimientos/**",
                                 "/especialidades/**",
                                 "/medicamentos/**").hasAnyRole("ADMIN", "CUIDADOR")
                         .requestMatchers(
                                 "/vacunas/**",
                                 "/esquemas-vacunacion/**",
                                 "/alergias/**",
+                                "/padecimientos/**",
                                 "/especialidades/**",
                                 "/medicamentos/**").denyAll()
 

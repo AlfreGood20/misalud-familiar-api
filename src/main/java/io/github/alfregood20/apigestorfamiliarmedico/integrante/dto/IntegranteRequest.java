@@ -3,6 +3,7 @@ package io.github.alfregood20.apigestorfamiliarmedico.integrante.dto;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.enums.ParentescoEnum;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.enums.SexoEnum;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.enums.TipoSangreEnum;
+import io.github.alfregood20.apigestorfamiliarmedico.integrante.enums.EstadoSaludEnum;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
@@ -28,6 +29,7 @@ public record IntegranteRequest(
         @NotNull(message = "Es obligatorio")
         SexoEnum sexo,
         TipoSangreEnum tipoSangre,
+        EstadoSaludEnum estadoSalud,
         @NotNull(message = "Es obligatorio")
         ParentescoEnum parentesco
 ) {
