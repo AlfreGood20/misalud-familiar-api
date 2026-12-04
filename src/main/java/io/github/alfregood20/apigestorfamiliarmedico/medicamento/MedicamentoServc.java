@@ -35,6 +35,10 @@ public class MedicamentoServc {
                 .concentracion(request.concentracion())
                 .formaFarmaceutica(request.formaFarmaceutica())
                 .viaAdministracion(request.viaAdministracion())
+                .requiereReceta(request.requiereReceta())
+                .requiereRefrigeracion(request.requiereRefrigeracion())
+                .contraindicadoEmbarazo(request.contraindicadoEmbarazo())
+                .contraindicadoLactancia(request.contraindicadoLactancia())
                 .build();
 
         return toResponse(medicamentoRepo.save(medicamento));
@@ -68,7 +72,11 @@ public class MedicamentoServc {
           response.getSustanciaActiva(),
           response.getConcentracion(),
           response.getFormaFarmaceutica(),
-          response.getViaAdministracion()
+          response.getViaAdministracion(),
+          response.isRequiereReceta(),
+          response.isRequiereRefrigeracion(),
+          response.isContraindicadoEmbarazo(),
+          response.isContraindicadoLactancia()
         );
     }
 }

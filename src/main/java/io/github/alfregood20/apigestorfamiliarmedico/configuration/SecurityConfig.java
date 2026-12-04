@@ -112,19 +112,19 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/medicos/**").hasAnyRole("ADMIN", "CUIDADOR")
                         .requestMatchers("/medicos/**").hasRole("ADMIN")
 
+                        .requestMatchers("/padecimientos/**").permitAll()
+
                         // Catálogos
                         .requestMatchers(HttpMethod.GET,
                                 "/vacunas/**",
                                 "/esquemas-vacunacion/**",
                                 "/alergias/**",
-                                "/padecimientos/**",
                                 "/especialidades/**",
                                 "/medicamentos/**").hasAnyRole("ADMIN", "CUIDADOR")
                         .requestMatchers(
                                 "/vacunas/**",
                                 "/esquemas-vacunacion/**",
                                 "/alergias/**",
-                                "/padecimientos/**",
                                 "/especialidades/**",
                                 "/medicamentos/**").denyAll()
 

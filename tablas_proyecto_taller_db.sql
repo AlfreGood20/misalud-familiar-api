@@ -147,6 +147,10 @@ CREATE TABLE medicamentos (
     concentracion VARCHAR(255) NOT NULL,
     forma_farmaceutica VARCHAR(20) NOT NULL,
     via_administracion VARCHAR(20) NOT NULL,
+    requiere_receta BOOLEAN NOT NULL DEFAULT FALSE,
+    requiere_refrigeracion BOOLEAN NOT NULL DEFAULT FALSE,
+    contraindicado_embarazo BOOLEAN NOT NULL DEFAULT FALSE,
+    contraindicado_lactancia BOOLEAN NOT NULL DEFAULT FALSE,
     activo BOOLEAN NOT NULL DEFAULT TRUE,
     
     CONSTRAINT chk_medicamentos_forma_farmaceutica CHECK 
@@ -168,9 +172,14 @@ CREATE TABLE stock_medicamentos (
 	id_stock BIGINT AUTO_INCREMENT PRIMARY KEY,
     id_familia BIGINT NOT NULL,
     id_medicamento BIGINT NOT NULL,
-    cantidad INT NOT NULL DEFAULT 0,
-    cantidad_minima INT NOT NULL DEFAULT 0,
+    cantidad DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    contenido_por_empaque DECIMAL(10,2) NOT NULL DEFAULT 1.00,
+    cantidad_minima DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     unidad VARCHAR(20) NOT NULL,
+    presentacion VARCHAR(20) NOT NULL DEFAULT 'OTRO',
+    lote VARCHAR(100) NOT NULL DEFAULT 'SIN_LOTE',
+    ubicacion VARCHAR(150) NULL,
+    abierto BOOLEAN NOT NULL DEFAULT FALSE,
     estado VARCHAR(20) NOT NULL DEFAULT 'DISPONIBLE',
     fecha_caducidad DATE NOT NULL,
     fecha_registro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -185,9 +194,13 @@ CREATE TABLE stock_medicamentos (
               'PARCHE', 'OTRA'
         )
     ),
+    CONSTRAINT chk_stock_presentacion CHECK (presentacion IN (
+        'CAJA', 'FRASCO', 'BLISTER', 'TUBO', 'PIEZA', 'OTRO'
+    )),
     CONSTRAINT chk_stock_estado CHECK (estado IN (
         'DISPONIBLE','AGOTADO','CADUCADO','DESECHADO')
     ),
+    CONSTRAINT uq_stock_familia_medicamento_lote UNIQUE (id_familia, id_medicamento, lote),
 
 	FOREIGN KEY (id_familia) REFERENCES familias(id_familia),
     FOREIGN KEY (id_medicamento) REFERENCES medicamentos(id_medicamento)

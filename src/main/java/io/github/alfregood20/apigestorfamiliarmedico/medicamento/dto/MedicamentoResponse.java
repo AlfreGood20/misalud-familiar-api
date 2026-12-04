@@ -9,6 +9,10 @@ public record MedicamentoResponse(
         String sustanciaActiva,
         String concentracion,
         FormaFarmaceuticaEnum formaFarmaceutica,
-        ViaAdministracionEnum viaAdministracion
+        ViaAdministracionEnum viaAdministracion,
+        boolean requiereReceta,
+        boolean requiereRefrigeracion,
+        boolean contraindicadoEmbarazo,
+        boolean contraindicadoLactancia
 ) {
 }

@@ -11,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,11 +33,11 @@ public class StockMedicamentoControl {
             description = "**Roles:** ADMIN y CUIDADOR"
     )
     @PostMapping
-    public ResponseEntity<StockResponse> crearNuevo(
+    public ResponseEntity<LoteStockDto> crearNuevo(
             @AuthenticationPrincipal CustomUserDetails usuario,
             @RequestBody @Valid StockRequest request
     ){
-        return new ResponseEntity<StockResponse>(
+        return new ResponseEntity<LoteStockDto>(
                 stockMedicamentoServic.crear(usuario, request), HttpStatus.CREATED
         );
     }
@@ -48,12 +47,24 @@ public class StockMedicamentoControl {
             description = "**Roles:** ADMIN y CUIDADOR"
     )
     @GetMapping("/{idStock}")
-    public ResponseEntity<StockDatalleResponse> obtenerDetallePorId(
+    public ResponseEntity<LoteStockDto> obtenerDetallePorId(
             @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idStock
     )
     {
         return ResponseEntity.ok(stockMedicamentoServic.obtenerPorId(usuario, idStock));
+    }
+
+    @Operation(
+            summary = "Obtener el stock consolidado de un medicamento y todos sus lotes",
+            description = "**Roles:** ADMIN y CUIDADOR"
+    )
+    @GetMapping("/medicamento/{idMedicamento}")
+    public ResponseEntity<StockDetalleResponse> obtenerPorMedicamento(
+            @AuthenticationPrincipal CustomUserDetails usuario,
+            @PathVariable Long idMedicamento
+    ) {
+        return ResponseEntity.ok(stockMedicamentoServic.obtenerPorMedicamento(usuario, idMedicamento));
     }
 
     @Operation(
@@ -69,7 +80,7 @@ public class StockMedicamentoControl {
             @RequestParam(required = false, defaultValue = "false") boolean bajoMinimo,
             @Parameter(description = "Filtra por estado. Sin este filtro se excluyen los DESECHADOS")
             @RequestParam(required = false) EstadoStockEnum estado,
-            @PageableDefault(size = 10, sort = "fechaCaducidad", direction = Sort.Direction.ASC) @ParameterObject Pageable pageable
+            @PageableDefault(size = 10) @ParameterObject Pageable pageable
             )
     {
         return ResponseEntity.ok(stockMedicamentoServic.obtenerPorFiltros(
@@ -96,7 +107,7 @@ public class StockMedicamentoControl {
             description = "**Roles:** ADMIN y CUIDADOR"
     )
     @PutMapping("/{idStock}")
-    public ResponseEntity<StockResponse> actualizarDatoStock(
+    public ResponseEntity<LoteStockDto> actualizarDatoStock(
             @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idStock,
             @RequestBody @Valid StockUpdateRequest request)
@@ -109,7 +120,7 @@ public class StockMedicamentoControl {
             description = "**ROLES:** ADMIN Y CUIDADOR"
     )
     @PatchMapping("/{idStock}")
-    public ResponseEntity<StockResponse> actualizarDatosParciales(
+    public ResponseEntity<LoteStockDto> actualizarDatosParciales(
             @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idStock,
             @RequestBody @Valid StockUpdateParcialRequest request

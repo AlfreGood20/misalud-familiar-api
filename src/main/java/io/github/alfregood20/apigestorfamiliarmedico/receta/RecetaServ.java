@@ -276,7 +276,11 @@ public class RecetaServ {
                 response.getSustanciaActiva(),
                 response.getConcentracion(),
                 response.getFormaFarmaceutica(),
-                response.getViaAdministracion()
+                response.getViaAdministracion(),
+                response.isRequiereReceta(),
+                response.isRequiereRefrigeracion(),
+                response.isContraindicadoEmbarazo(),
+                response.isContraindicadoLactancia()
         );
     }
 

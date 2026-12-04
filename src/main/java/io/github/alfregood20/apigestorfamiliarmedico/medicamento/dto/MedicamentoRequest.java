@@ -21,6 +21,10 @@ public record MedicamentoRequest(
         FormaFarmaceuticaEnum formaFarmaceutica,
 
         @NotNull(message = "Es obligatorio")
-        ViaAdministracionEnum viaAdministracion
+        ViaAdministracionEnum viaAdministracion,
+        boolean requiereReceta,
+        boolean requiereRefrigeracion,
+        boolean contraindicadoEmbarazo,
+        boolean contraindicadoLactancia
 ) {
 }
