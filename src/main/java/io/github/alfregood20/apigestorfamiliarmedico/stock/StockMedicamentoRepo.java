@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -18,6 +19,19 @@ import java.util.Optional;
 public interface StockMedicamentoRepo extends JpaRepository<StockMedicamento, Long> {
 
     Optional<StockMedicamento> findByIdAndFamilia(Long id, Familia familia);
+
+    boolean existsByFamiliaAndMedicamento_Id(Familia familia, Long medicamentoId);
+
+    @Modifying
+    @Query("""
+            DELETE FROM StockMedicamento s
+            WHERE s.familia = :familia
+              AND s.medicamento.id = :medicamentoId
+            """)
+    void deleteByFamiliaAndMedicamento_Id(
+            @Param("familia") Familia familia,
+            @Param("medicamentoId") Long medicamentoId
+    );
 
     @Query(
             value = """

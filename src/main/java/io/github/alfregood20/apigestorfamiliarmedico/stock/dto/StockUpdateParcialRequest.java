@@ -4,7 +4,6 @@ import io.github.alfregood20.apigestorfamiliarmedico.stock.enums.EstadoStockEnum
 import io.github.alfregood20.apigestorfamiliarmedico.stock.enums.PresentacionStockEnum;
 import io.github.alfregood20.apigestorfamiliarmedico.stock.enums.UnidadStockEnum;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
@@ -24,7 +23,6 @@ public record StockUpdateParcialRequest(
         EstadoStockEnum estado,
         UnidadStockEnum unidad,
         PresentacionStockEnum presentacion,
-        @NotBlank(message = "El lote no puede estar vacío")
         @Size(max = 100, message = "Máximo 100 caracteres")
         String lote,
         @Size(max = 150, message = "Máximo 150 caracteres")

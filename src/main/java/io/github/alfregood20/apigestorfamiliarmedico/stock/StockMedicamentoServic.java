@@ -37,13 +37,20 @@ public class StockMedicamentoServic {
         Medicamento medicamento = buscarMedicamentoPorId(request.idMedicamento());
         String lote = request.lote().trim();
 
-        if (stockMedicamentoRepo.existsByMedicamentoAndFamiliaAndLoteIgnoreCase(
-                medicamento, autenticado.getFamilia(), lote
-        )) {
+        if (stockMedicamentoRepo.existsByMedicamentoAndFamiliaAndLoteIgnoreCase(medicamento, autenticado.getFamilia(), lote)) {
             throw new DuplicateException("El medicamento ya tiene registrado el lote " + lote + " en stock");
         }
 
+        BigDecimal contenidoPorEmpaque = request.contenidoPorEmpaque();
+        if (contenidoPorEmpaque == null || contenidoPorEmpaque.compareTo(BigDecimal.ZERO) <= 0) {
+            contenidoPorEmpaque = BigDecimal.ONE;
+        }
+        BigDecimal cantidadTotalUnidades = request.cantidad().multiply(contenidoPorEmpaque);
+
         StockMedicamento stock = toEntity(request);
+        stock.setContenidoPorEmpaque(contenidoPorEmpaque);
+        stock.setCantidad(cantidadTotalUnidades);
+        stock.setEstado(calcularEstado(cantidadTotalUnidades, request.fechaCaducidad()));
 
         stock.setFamilia(autenticado.getFamilia());
         stock.setMedicamento(medicamento);
@@ -115,6 +122,18 @@ public class StockMedicamentoServic {
     }
 
     @Transactional
+    public void eliminarPorMedicamento(CustomUserDetails usuario, Long idMedicamento) {
+        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
+        if (!stockMedicamentoRepo.existsByFamiliaAndMedicamento_Id(autenticado.getFamilia(), idMedicamento)) {
+            throw new RecursoNoEncontradoException("No se encontró stock para el medicamento con ID: " + idMedicamento);
+        }
+
+        stockMedicamentoRepo.deleteByFamiliaAndMedicamento_Id(
+                autenticado.getFamilia(), idMedicamento
+        );
+    }
+
+    @Transactional
     public LoteStockDto actualizarDatoStock(CustomUserDetails usuario, Long idStock, StockUpdateRequest request){
         Usuario autenticado = buscarUsuarioPorId(usuario.getId());
         StockMedicamento stock = buscarStockPorId(idStock, autenticado);
@@ -147,17 +166,19 @@ public class StockMedicamentoServic {
             BigDecimal cantidadEfectiva = request.cantidad() != null ? request.cantidad() : stock.getCantidad();
             if (request.estado() == EstadoStockEnum.DISPONIBLE
                     && cantidadEfectiva.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new ReglaNegocioException("no se puede cambiar a "+request.estado()+
-                        " porque la cantidad actual es 0. Debes reabastecer o aumentar la cantidad primero.");
+                throw new ReglaNegocioException(
+                        "No se puede cambiar a DISPONIBLE con cantidad 0 o menor. "
+                                + "Debes reabastecer o aumentar la cantidad primero."
+                );
             }
 
             stock.setEstado(request.estado());
             if (request.estado() == EstadoStockEnum.AGOTADO || request.estado() == EstadoStockEnum.DESECHADO) {
                 stock.setCantidad(BigDecimal.ZERO);
+            } else if (request.cantidad() != null) {
+                stock.setCantidad(request.cantidad());
             }
-        }
-
-        if (request.cantidad() != null) {
+        } else if (request.cantidad() != null) {
             stock.setCantidad(request.cantidad());
             stock.setEstado(calcularEstado(stock.getCantidad(), stock.getFechaCaducidad()));
         }
@@ -175,7 +196,7 @@ public class StockMedicamentoServic {
         if (request.presentacion() != null) {
             stock.setPresentacion(request.presentacion());
         }
-        if (request.lote() != null) {
+        if (request.lote() != null && !request.lote().isBlank()) {
             validarLoteDisponible(stock, request.lote());
             stock.setLote(request.lote().trim());
         }

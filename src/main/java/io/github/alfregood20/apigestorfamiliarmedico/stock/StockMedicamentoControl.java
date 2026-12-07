@@ -93,12 +93,28 @@ public class StockMedicamentoControl {
     }
 
     @Operation(
-            summary = "Eliminar medicamento del stock por id",
-            description = "**ROLES:** ADMIN"
+            summary = "Eliminar un lote individual del stock",
+            description = "Elimina únicamente el lote indicado por su ID. **Roles:** ADMIN"
     )
     @DeleteMapping("/{idStock}")
-    public ResponseEntity<Void> eliminarPorId(@AuthenticationPrincipal CustomUserDetails usuario,@PathVariable Long idStock){
+    public ResponseEntity<Void> eliminarPorId(
+            @AuthenticationPrincipal CustomUserDetails usuario,
+            @PathVariable Long idStock
+    ) {
         stockMedicamentoServic.eliminarPorId(usuario, idStock);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(
+            summary = "Eliminar todos los lotes de un medicamento del stock",
+            description = "Elimina todos los lotes del medicamento en el botiquín de la familia autenticada."
+    )
+    @DeleteMapping("/medicamento/{idMedicamento}")
+    public ResponseEntity<Void> eliminarPorMedicamento(
+            @AuthenticationPrincipal CustomUserDetails usuario,
+            @PathVariable Long idMedicamento
+    ) {
+        stockMedicamentoServic.eliminarPorMedicamento(usuario, idMedicamento);
         return ResponseEntity.noContent().build();
     }
 
