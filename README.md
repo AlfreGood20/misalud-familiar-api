@@ -159,7 +159,7 @@ Todos los endpoints protegidos requieren una sesión activa (`JSESSIONID`) y aí
 ---
 * Inicio del proyecto: **11 de octubre de 2026**
 
-* Ultima actulización: **27 de noviembre de 2026**
+* Ultima actulización: **13 de diciembre de 2026**
 ---
 
 ## 📄 Licencia
