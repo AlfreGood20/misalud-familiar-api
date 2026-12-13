@@ -33,10 +33,9 @@ public class UsuarioControl {
     )
     @PostMapping("/cuidadores")
     public ResponseEntity<CuidadorResponse> crearNuevoCuidador(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @Valid @RequestBody CuidadorRequest request
     ){
-        return new ResponseEntity<CuidadorResponse>(usuarioServic.crearCuidador(usuario, request), HttpStatus.CREATED);
+        return new ResponseEntity<CuidadorResponse>(usuarioServic.crearCuidador(request), HttpStatus.CREATED);
     }
 
     @Operation(
@@ -44,8 +43,8 @@ public class UsuarioControl {
             description = "**ROLES:** ADMIN"
     )
     @GetMapping("/cuidadores")
-    public ResponseEntity<List<CuidadorResponse>> listadoCuidadores(@AuthenticationPrincipal CustomUserDetails usuario){
-        return ResponseEntity.ok(usuarioServic.obtenerCuidadores(usuario));
+    public ResponseEntity<List<CuidadorResponse>> listadoCuidadores(){
+        return ResponseEntity.ok(usuarioServic.obtenerCuidadores());
     }
 
     @Operation(
@@ -54,11 +53,10 @@ public class UsuarioControl {
     )
     @PatchMapping("/cuidadores/{idCuidador}/estado")
     public ResponseEntity<CuidadorResponse> cambiarEstadoCuidador(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idCuidador,
             @RequestBody EstadoRequest request
     ){
-        return ResponseEntity.ok(usuarioServic.cambiarEstadoCuidador(usuario, idCuidador, request));
+        return ResponseEntity.ok(usuarioServic.cambiarEstadoCuidador(idCuidador, request));
     }
 
     @Operation(
@@ -67,10 +65,9 @@ public class UsuarioControl {
     )
     @DeleteMapping("/cuidadores/{idCuidador}")
     public ResponseEntity<Void> eliminarCuidador(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idCuidador
     ){
-        usuarioServic.eliminarCuidador(usuario, idCuidador);
+        usuarioServic.eliminarCuidador(idCuidador);
         return ResponseEntity.noContent().build();
     }
 
@@ -80,10 +77,9 @@ public class UsuarioControl {
     )
     @GetMapping("/cuidadores/{idCuidador}")
     public ResponseEntity<CuidadorResponse> obtenerDetalleCuidador(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idCuidador
     ) {
-        return ResponseEntity.ok(usuarioServic.obtenerDetalleCuidador(usuario, idCuidador));
+        return ResponseEntity.ok(usuarioServic.obtenerDetalleCuidador(idCuidador));
     }
 
     @Operation(
@@ -92,10 +88,10 @@ public class UsuarioControl {
     )
     @PutMapping("/cuidadores/{idCuidador}")
     public ResponseEntity<CuidadorResponse> actualizarCuidador(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idCuidador,
             @Valid @RequestBody CuidadorUpdate request
     ) {
-        return ResponseEntity.ok(usuarioServic.actualizarCuidador(usuario, idCuidador, request));
+        return ResponseEntity.ok(usuarioServic.actualizarCuidador(idCuidador, request));
     }
+
 }
