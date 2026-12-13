@@ -15,19 +15,13 @@ public class SwaggerConfig {
     public OpenAPI personalizacionInfo(){
         return new OpenAPI()
                 .info(new Info()
-                        .title("Api gestor familiar medico")
+                        .title("Api MiSalud Familiar")
                         .description("Documentacion intereactiva para endpoints para el control de informacion familiar medico. ")
                         .contact(new Contact()
                                 .name("github: AlfreGood20")
-                                .url("https://github.com/AlfreGood20/api-gestor-familiar-medico")
+                                .url("https://github.com/AlfreGood20/misalud-familiar-api")
                         )
-                        .version("v.1")
-                )
-                .servers(
-                        List.of(
-                                new Server().url("https://api-gestor-familiar.onrender.com").description("Entorno Produccion"),
-                                new Server().url("http://localhost:8080").description("Entorno Local/pruebas")
-                        )
+                        .version("v.2")
                 );
     }
 }
