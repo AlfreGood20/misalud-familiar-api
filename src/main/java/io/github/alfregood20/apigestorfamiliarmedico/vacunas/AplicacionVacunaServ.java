@@ -4,7 +4,6 @@ import io.github.alfregood20.apigestorfamiliarmedico.configuration.SecurityFacad
 import io.github.alfregood20.apigestorfamiliarmedico.exception.DuplicateException;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.RecursoNoEncontradoException;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.ReglaNegocioException;
-import io.github.alfregood20.apigestorfamiliarmedico.familia.Familia;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.Integrante;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.IntegranteRepo;
 import io.github.alfregood20.apigestorfamiliarmedico.vacunas.dto.AplicacionVacunaRequest;
@@ -14,13 +13,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class AplicacionVacunaServ {
 
     private final AplicacionVacunaRepo aplicacionVacunaRepo;
-
     private final IntegranteRepo integranteRepo;
     private final VacunaRepo vacunaRepo;
     private final EsquemaVacunacionRepo esquemaVacunacionRepo;
@@ -28,8 +27,8 @@ public class AplicacionVacunaServ {
 
     @Transactional
     public AplicacionVacunaResponse crearNuevo(AplicacionVacunaRequest request){
-        Familia familia = securityFacade.getFamilia();
-        Integrante integrante = integranteRepo.findByIdAndFamilia(request.idIntegrante(), familia)
+
+        Integrante integrante = integranteRepo.findByIdAndFamilia(request.idIntegrante(), securityFacade.getFamilia())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Integrante con id:"+request.idIntegrante()+" no encontrado"));
 
         Vacuna vacuna = vacunaRepo.findById(request.idVacuna())
@@ -76,37 +75,38 @@ public class AplicacionVacunaServ {
     }
 
     @Transactional
-    public AplicacionVacunaResponse actualizar(Long idAplicacion, AplicacionVacunaUpdate request){
-        AplicacionVacuna aplicacion = aplicacionVacunaRepo.findById(idAplicacion)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Aplicacion con id:"+idAplicacion+" no encontrada"));
+    public AplicacionVacunaResponse actualizar(Long idAplicacion, AplicacionVacunaUpdate request) {
 
-        if (!aplicacion.getIntegrante().getFamilia().getId().equals(securityFacade.getFamilia().getId())) {
-            throw new RecursoNoEncontradoException("Aplicación de vacuna con id:"+idAplicacion+" no encontrada");
-        }
+        AplicacionVacuna aplicacion = aplicacionVacunaRepo.findByIdAndIntegranteFamilia(idAplicacion, securityFacade.getFamilia())
+                .orElseThrow(() -> new RecursoNoEncontradoException("Aplicación de vacuna con id: "+idAplicacion+" no encontrada"));
 
         if (request.fechaAplicacion().isBefore(aplicacion.getIntegrante().getFechaNacimiento())) {
             throw new ReglaNegocioException("La fecha de aplicación no puede ser anterior al nacimiento del integrante");
         }
 
-        if (aplicacion.getNumeroDosis() > 1) {
-            aplicacionVacunaRepo.findByIntegranteAndVacunaAndNumeroDosis(aplicacion.getIntegrante(), aplicacion.getVacuna(), aplicacion.getNumeroDosis() - 1)
-                    .ifPresent(dosisAnterior -> {
-                if (request.fechaAplicacion().isBefore(dosisAnterior.getFechaAplicacion())) {
-                    throw new ReglaNegocioException("La fecha no puede ser anterior a la dosis "+(aplicacion.getNumeroDosis()-1));
-                }
-            });
-        }
+        int dosisActual = aplicacion.getNumeroDosis();
+        List<AplicacionVacuna> dosisVecinas = aplicacionVacunaRepo.findByIntegranteAndVacunaAndNumeroDosisIn(
+                aplicacion.getIntegrante(),
+                aplicacion.getVacuna(),
+                List.of(dosisActual - 1, dosisActual + 1)
+        );
 
-        aplicacionVacunaRepo.findByIntegranteAndVacunaAndNumeroDosis(aplicacion.getIntegrante(), aplicacion.getVacuna(), aplicacion.getNumeroDosis() + 1).ifPresent(dosisSiguiente -> {
-            if (request.fechaAplicacion().isAfter(dosisSiguiente.getFechaAplicacion())) {
-                throw new ReglaNegocioException("La fecha no puede ser posterior a la dosis "+(aplicacion.getNumeroDosis()+1));
+        for (AplicacionVacuna vecina : dosisVecinas) {
+            if (vecina.getNumeroDosis() == dosisActual - 1
+                    && request.fechaAplicacion().isBefore(vecina.getFechaAplicacion())) {
+                throw new ReglaNegocioException("La fecha no puede ser anterior a la dosis " + (dosisActual - 1));
             }
-        });
+            if (vecina.getNumeroDosis() == dosisActual + 1
+                    && request.fechaAplicacion().isAfter(vecina.getFechaAplicacion())) {
+                throw new ReglaNegocioException("La fecha no puede ser posterior a la dosis " + (dosisActual + 1));
+            }
+        }
 
         aplicacion.setFechaAplicacion(request.fechaAplicacion());
         aplicacion.setLote(request.lote());
         aplicacion.setLugarAplicacion(request.lugarAplicacion());
-        return toResponse(aplicacionVacunaRepo.save(aplicacion));
+
+        return toResponse(aplicacion);
     }
 
     @Transactional
