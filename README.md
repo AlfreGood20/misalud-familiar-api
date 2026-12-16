@@ -102,10 +102,12 @@ server.servlet.session.cookie.same-site=none
 server.servlet.session.cookie.secure=true
 server.forward-headers-strategy=framework
 
-# Documentación Interactiva (Swagger / OpenAPI)
-springdoc.swagger-ui.path=/swagger
-springdoc.api-docs.path=/api-docs
-springdoc.swagger-ui.operations-sorter=alpha
+# Documentación Interactiva (scalar + openAPI)
+scalar.path=/scalar
+scalar.url=/v3/api-docs
+scalar.page-title=API Misalud Familiar - Documentacion
+scalar.favicon=/logo.svg
+scalar.hide-client-button=true
 ```
 ## 🔐 Seguridad, Autenticación y Roles
 
@@ -159,7 +161,7 @@ Todos los endpoints protegidos requieren una sesión activa (`JSESSIONID`) y aí
 ---
 * Inicio del proyecto: **11 de octubre de 2026**
 
-* Ultima actulización: **13 de diciembre de 2026**
+* Ultima actulización: **16 de diciembre de 2026**
 ---
 
 ## 📄 Licencia
