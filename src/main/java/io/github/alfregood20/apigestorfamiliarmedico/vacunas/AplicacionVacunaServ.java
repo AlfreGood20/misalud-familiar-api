@@ -1,13 +1,12 @@
 package io.github.alfregood20.apigestorfamiliarmedico.vacunas;
 
-import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
+import io.github.alfregood20.apigestorfamiliarmedico.configuration.SecurityFacade;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.DuplicateException;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.RecursoNoEncontradoException;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.ReglaNegocioException;
+import io.github.alfregood20.apigestorfamiliarmedico.familia.Familia;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.Integrante;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.IntegranteRepo;
-import io.github.alfregood20.apigestorfamiliarmedico.usuario.Usuario;
-import io.github.alfregood20.apigestorfamiliarmedico.usuario.UsuarioRepo;
 import io.github.alfregood20.apigestorfamiliarmedico.vacunas.dto.AplicacionVacunaRequest;
 import io.github.alfregood20.apigestorfamiliarmedico.vacunas.dto.AplicacionVacunaResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.vacunas.dto.AplicacionVacunaUpdate;
@@ -21,15 +20,16 @@ import java.time.temporal.ChronoUnit;
 public class AplicacionVacunaServ {
 
     private final AplicacionVacunaRepo aplicacionVacunaRepo;
-    private final UsuarioRepo usuarioRepo;
+
     private final IntegranteRepo integranteRepo;
     private final VacunaRepo vacunaRepo;
     private final EsquemaVacunacionRepo esquemaVacunacionRepo;
+    private final SecurityFacade securityFacade;
 
     @Transactional
-    public AplicacionVacunaResponse crearNuevo(CustomUserDetails usuario , AplicacionVacunaRequest request){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        Integrante integrante = integranteRepo.findByIdAndFamilia(request.idIntegrante(), autenticado.getFamilia())
+    public AplicacionVacunaResponse crearNuevo(AplicacionVacunaRequest request){
+        Familia familia = securityFacade.getFamilia();
+        Integrante integrante = integranteRepo.findByIdAndFamilia(request.idIntegrante(), familia)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Integrante con id:"+request.idIntegrante()+" no encontrado"));
 
         Vacuna vacuna = vacunaRepo.findById(request.idVacuna())
@@ -76,12 +76,11 @@ public class AplicacionVacunaServ {
     }
 
     @Transactional
-    public AplicacionVacunaResponse actualizar(CustomUserDetails usuario ,Long idAplicacion, AplicacionVacunaUpdate request){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
+    public AplicacionVacunaResponse actualizar(Long idAplicacion, AplicacionVacunaUpdate request){
         AplicacionVacuna aplicacion = aplicacionVacunaRepo.findById(idAplicacion)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Aplicacion con id:"+idAplicacion+" no encontrada"));
 
-        if (!aplicacion.getIntegrante().getFamilia().getId().equals(autenticado.getFamilia().getId())) {
+        if (!aplicacion.getIntegrante().getFamilia().getId().equals(securityFacade.getFamilia().getId())) {
             throw new RecursoNoEncontradoException("Aplicación de vacuna con id:"+idAplicacion+" no encontrada");
         }
 
@@ -111,13 +110,11 @@ public class AplicacionVacunaServ {
     }
 
     @Transactional
-    public void eliminar(CustomUserDetails usuario, Long idAplicacion) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-
+    public void eliminar(Long idAplicacion) {
         AplicacionVacuna aplicacion = aplicacionVacunaRepo.findById(idAplicacion)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Aplicación de vacuna con id:"+idAplicacion+" no encontrada"));
 
-        if (!aplicacion.getIntegrante().getFamilia().getId().equals(autenticado.getFamilia().getId())) {
+        if (!aplicacion.getIntegrante().getFamilia().getId().equals(securityFacade.getFamilia().getId())) {
             throw new RecursoNoEncontradoException("Aplicación de vacuna con id:"+idAplicacion+" no encontrada");
         }
 
@@ -125,11 +122,6 @@ public class AplicacionVacunaServ {
     }
 
     // FUNCIONES REUTILIZABLES
-    private Usuario buscarUsuarioPorId(Long id){
-        return usuarioRepo.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario con ID:"+id+" no encontrado"));
-    }
-
     private AplicacionVacunaResponse toResponse(AplicacionVacuna entity){
         return new AplicacionVacunaResponse(
                 entity.getId(),
