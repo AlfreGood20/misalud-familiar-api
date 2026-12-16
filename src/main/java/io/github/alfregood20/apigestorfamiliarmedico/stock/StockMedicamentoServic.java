@@ -1,17 +1,16 @@
 package io.github.alfregood20.apigestorfamiliarmedico.stock;
 
-import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
+import io.github.alfregood20.apigestorfamiliarmedico.configuration.SecurityFacade;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.DuplicateException;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.RecursoNoEncontradoException;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.ReglaNegocioException;
+import io.github.alfregood20.apigestorfamiliarmedico.familia.Familia;
 import io.github.alfregood20.apigestorfamiliarmedico.medicamento.Medicamento;
 import io.github.alfregood20.apigestorfamiliarmedico.medicamento.MedicamentoRepo;
 import io.github.alfregood20.apigestorfamiliarmedico.medicamento.dto.MedicamentoResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.stock.dto.*;
 import io.github.alfregood20.apigestorfamiliarmedico.stock.enums.EstadoStockEnum;
 import io.github.alfregood20.apigestorfamiliarmedico.stock.enums.UnidadStockEnum;
-import io.github.alfregood20.apigestorfamiliarmedico.usuario.Usuario;
-import io.github.alfregood20.apigestorfamiliarmedico.usuario.UsuarioRepo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -29,15 +28,15 @@ public class StockMedicamentoServic {
 
     private final StockMedicamentoRepo stockMedicamentoRepo;
     private final MedicamentoRepo medicamentoRepo;
-    private final UsuarioRepo usuarioRepo;
+    private final SecurityFacade securityFacade;
 
     @Transactional
-    public LoteStockDto crear(CustomUserDetails usuario, StockRequest request){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
+    public LoteStockDto crear(StockRequest request){
+        Familia familia = securityFacade.getFamilia();
         Medicamento medicamento = buscarMedicamentoPorId(request.idMedicamento());
         String lote = request.lote().trim();
 
-        if (stockMedicamentoRepo.existsByMedicamentoAndFamiliaAndLoteIgnoreCase(medicamento, autenticado.getFamilia(), lote)) {
+        if (stockMedicamentoRepo.existsByMedicamentoAndFamiliaAndLoteIgnoreCase(medicamento, familia, lote)) {
             throw new DuplicateException("El medicamento ya tiene registrado el lote " + lote + " en stock");
         }
 
@@ -52,7 +51,7 @@ public class StockMedicamentoServic {
         stock.setCantidad(cantidadTotalUnidades);
         stock.setEstado(calcularEstado(cantidadTotalUnidades, request.fechaCaducidad()));
 
-        stock.setFamilia(autenticado.getFamilia());
+        stock.setFamilia(familia);
         stock.setMedicamento(medicamento);
         stock.setUnidad(UnidadStockEnum.de(medicamento.getFormaFarmaceutica()));
 
@@ -61,20 +60,18 @@ public class StockMedicamentoServic {
     }
 
     @Transactional(readOnly = true)
-    public LoteStockDto obtenerPorId(CustomUserDetails usuario, Long idStock){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        StockMedicamento stock = buscarStockPorId(idStock, autenticado);
+    public LoteStockDto obtenerPorId(Long idStock){
+        StockMedicamento stock = buscarStockPorId(idStock, securityFacade.getFamilia());
 
         return toLoteStockDto(stock);
     }
 
     @Transactional(readOnly = true)
     public Page<StockResponse> obtenerPorFiltros(
-            CustomUserDetails usuario, String nombre, boolean bajoMinimo, EstadoStockEnum estado, Pageable pageable
+            String nombre, boolean bajoMinimo, EstadoStockEnum estado, Pageable pageable
     ){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
         Page<StockResumenProyeccion> pagina = stockMedicamentoRepo.obtenerResumenPorFiltros(
-                autenticado.getFamilia(),
+                securityFacade.getFamilia(),
                 nombre,
                 bajoMinimo,
                 estado,
@@ -85,10 +82,10 @@ public class StockMedicamentoServic {
     }
 
     @Transactional(readOnly = true)
-    public StockDetalleResponse obtenerPorMedicamento(CustomUserDetails usuario, Long idMedicamento) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
+    public StockDetalleResponse obtenerPorMedicamento(Long idMedicamento) {
+        Familia familia = securityFacade.getFamilia();
         List<StockMedicamento> lotes = stockMedicamentoRepo
-                .findByFamiliaAndMedicamento_IdOrderByFechaCaducidadAscIdAsc(autenticado.getFamilia(), idMedicamento);
+                .findByFamiliaAndMedicamento_IdOrderByFechaCaducidadAscIdAsc(familia, idMedicamento);
         if (lotes.isEmpty()) {
             throw new RecursoNoEncontradoException(
                     "No se encontró stock para el medicamento con ID: " + idMedicamento
@@ -114,29 +111,27 @@ public class StockMedicamentoServic {
     }
 
     @Transactional
-    public void eliminarPorId(CustomUserDetails usuario, Long idStock){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        StockMedicamento stock = buscarStockPorId(idStock, autenticado);
+    public void eliminarPorId(Long idStock){
+        StockMedicamento stock = buscarStockPorId(idStock, securityFacade.getFamilia());
 
         stockMedicamentoRepo.delete(stock);
     }
 
     @Transactional
-    public void eliminarPorMedicamento(CustomUserDetails usuario, Long idMedicamento) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        if (!stockMedicamentoRepo.existsByFamiliaAndMedicamento_Id(autenticado.getFamilia(), idMedicamento)) {
+    public void eliminarPorMedicamento(Long idMedicamento) {
+        Familia familia = securityFacade.getFamilia();
+        if (!stockMedicamentoRepo.existsByFamiliaAndMedicamento_Id(familia, idMedicamento)) {
             throw new RecursoNoEncontradoException("No se encontró stock para el medicamento con ID: " + idMedicamento);
         }
 
         stockMedicamentoRepo.deleteByFamiliaAndMedicamento_Id(
-                autenticado.getFamilia(), idMedicamento
+                familia, idMedicamento
         );
     }
 
     @Transactional
-    public LoteStockDto actualizarDatoStock(CustomUserDetails usuario, Long idStock, StockUpdateRequest request){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        StockMedicamento stock = buscarStockPorId(idStock, autenticado);
+    public LoteStockDto actualizarDatoStock(Long idStock, StockUpdateRequest request){
+        StockMedicamento stock = buscarStockPorId(idStock, securityFacade.getFamilia());
         validarLoteDisponible(stock, request.lote());
 
         stock.setCantidad(request.cantidad());
@@ -157,10 +152,9 @@ public class StockMedicamentoServic {
 
     @Transactional
     public LoteStockDto actualizarDatosParcial(
-            CustomUserDetails usuario, Long idStock, StockUpdateParcialRequest request
+            Long idStock, StockUpdateParcialRequest request
     ){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        StockMedicamento stock = buscarStockPorId(idStock, autenticado);
+        StockMedicamento stock = buscarStockPorId(idStock, securityFacade.getFamilia());
 
         if (request.estado() != null) {
             BigDecimal cantidadEfectiva = request.cantidad() != null ? request.cantidad() : stock.getCantidad();
@@ -212,18 +206,13 @@ public class StockMedicamentoServic {
 
 
     // FUNCIONES REUTILIZABLES
-    private Usuario buscarUsuarioPorId(Long id){
-        return usuarioRepo.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario con ID:"+id+" no encontrado"));
-    }
-
     private Medicamento buscarMedicamentoPorId(Long id){
         return medicamentoRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Medicamento con ID:"+id+" no encontrado"));
     }
 
-    private StockMedicamento buscarStockPorId(Long id, Usuario autenticado){
-        return stockMedicamentoRepo.findByIdAndFamilia(id, autenticado.getFamilia())
+    private StockMedicamento buscarStockPorId(Long id, Familia familia){
+        return stockMedicamentoRepo.findByIdAndFamilia(id, familia)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Stock con ID:"+id+" no encontrado"));
     }
 

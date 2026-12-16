@@ -1,6 +1,5 @@
 package io.github.alfregood20.apigestorfamiliarmedico.stock;
 
-import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
 import io.github.alfregood20.apigestorfamiliarmedico.stock.dto.*;
 import io.github.alfregood20.apigestorfamiliarmedico.stock.enums.EstadoStockEnum;
 import io.swagger.v3.oas.annotations.Operation;
@@ -14,7 +13,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -34,11 +32,10 @@ public class StockMedicamentoControl {
     )
     @PostMapping
     public ResponseEntity<LoteStockDto> crearNuevo(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @RequestBody @Valid StockRequest request
     ){
         return new ResponseEntity<LoteStockDto>(
-                stockMedicamentoServic.crear(usuario, request), HttpStatus.CREATED
+                stockMedicamentoServic.crear(request), HttpStatus.CREATED
         );
     }
 
@@ -48,11 +45,10 @@ public class StockMedicamentoControl {
     )
     @GetMapping("/{idStock}")
     public ResponseEntity<LoteStockDto> obtenerDetallePorId(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idStock
     )
     {
-        return ResponseEntity.ok(stockMedicamentoServic.obtenerPorId(usuario, idStock));
+        return ResponseEntity.ok(stockMedicamentoServic.obtenerPorId(idStock));
     }
 
     @Operation(
@@ -61,10 +57,9 @@ public class StockMedicamentoControl {
     )
     @GetMapping("/medicamento/{idMedicamento}")
     public ResponseEntity<StockDetalleResponse> obtenerPorMedicamento(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idMedicamento
     ) {
-        return ResponseEntity.ok(stockMedicamentoServic.obtenerPorMedicamento(usuario, idMedicamento));
+        return ResponseEntity.ok(stockMedicamentoServic.obtenerPorMedicamento(idMedicamento));
     }
 
     @Operation(
@@ -73,7 +68,6 @@ public class StockMedicamentoControl {
     )
     @GetMapping
     public ResponseEntity<Page<StockResponse>> obtenerListado(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @Parameter(description = "Texto que empieze el nombre comercial o sustancia activa")
             @RequestParam(required = false, defaultValue = "") String nombre,
             @Parameter(description = "Si es `true`, solo los que tienen cantidad igual o menor al mínimo configurado")
@@ -84,7 +78,6 @@ public class StockMedicamentoControl {
             )
     {
         return ResponseEntity.ok(stockMedicamentoServic.obtenerPorFiltros(
-                usuario,
                 nombre,
                 bajoMinimo,
                 estado,
@@ -98,10 +91,9 @@ public class StockMedicamentoControl {
     )
     @DeleteMapping("/{idStock}")
     public ResponseEntity<Void> eliminarPorId(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idStock
     ) {
-        stockMedicamentoServic.eliminarPorId(usuario, idStock);
+        stockMedicamentoServic.eliminarPorId(idStock);
         return ResponseEntity.noContent().build();
     }
 
@@ -111,10 +103,9 @@ public class StockMedicamentoControl {
     )
     @DeleteMapping("/medicamento/{idMedicamento}")
     public ResponseEntity<Void> eliminarPorMedicamento(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idMedicamento
     ) {
-        stockMedicamentoServic.eliminarPorMedicamento(usuario, idMedicamento);
+        stockMedicamentoServic.eliminarPorMedicamento(idMedicamento);
         return ResponseEntity.noContent().build();
     }
 
@@ -124,11 +115,10 @@ public class StockMedicamentoControl {
     )
     @PutMapping("/{idStock}")
     public ResponseEntity<LoteStockDto> actualizarDatoStock(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idStock,
             @RequestBody @Valid StockUpdateRequest request)
     {
-        return ResponseEntity.ok(stockMedicamentoServic.actualizarDatoStock(usuario, idStock, request));
+        return ResponseEntity.ok(stockMedicamentoServic.actualizarDatoStock(idStock, request));
     }
 
     @Operation(
@@ -137,10 +127,9 @@ public class StockMedicamentoControl {
     )
     @PatchMapping("/{idStock}")
     public ResponseEntity<LoteStockDto> actualizarDatosParciales(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idStock,
             @RequestBody @Valid StockUpdateParcialRequest request
     ){
-        return ResponseEntity.ok(stockMedicamentoServic.actualizarDatosParcial(usuario, idStock, request));
+        return ResponseEntity.ok(stockMedicamentoServic.actualizarDatosParcial(idStock, request));
     }
 }
