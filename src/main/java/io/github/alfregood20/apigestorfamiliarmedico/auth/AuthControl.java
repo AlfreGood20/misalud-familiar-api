@@ -51,8 +51,8 @@ public class AuthControl {
             description = "Este endpoint es para obtener la informacion del perfil aquel que este autenticado"
     )
     @GetMapping("/me")
-    public ResponseEntity<MeResponse> me(@AuthenticationPrincipal CustomUserDetails usuario){
-        return ResponseEntity.ok(authServic.autenticado(usuario));
+    public ResponseEntity<MeResponse> me(){
+        return ResponseEntity.ok(authServic.autenticado());
     }
 
     @Operation(
@@ -61,10 +61,9 @@ public class AuthControl {
     )
     @PutMapping("/me")
     public ResponseEntity<MeResponse> actualizarMe(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @Valid @RequestBody PerfilUpdate request
     ) {
-        return ResponseEntity.ok(authServic.actualizarPerfil(usuario, request));
+        return ResponseEntity.ok(authServic.actualizarPerfil(request));
     }
 
     @Operation(
@@ -73,10 +72,9 @@ public class AuthControl {
     )
     @PatchMapping("/me/password")
     public ResponseEntity<Void> cambiarContrasena(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @Valid @RequestBody PerfilContrasenaUpdate request
     ) {
-        authServic.cambiarContrasena(usuario, request);
+        authServic.cambiarContrasena(request);
         return ResponseEntity.noContent().build();
     }
 }

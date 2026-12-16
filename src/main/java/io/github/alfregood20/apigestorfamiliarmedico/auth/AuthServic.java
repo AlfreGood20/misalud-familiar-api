@@ -2,6 +2,7 @@ package io.github.alfregood20.apigestorfamiliarmedico.auth;
 
 import io.github.alfregood20.apigestorfamiliarmedico.auth.dto.*;
 import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
+import io.github.alfregood20.apigestorfamiliarmedico.configuration.SecurityFacade;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.DuplicateException;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.ReglaNegocioException;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.UsuarioNoEncontradoException;
@@ -38,6 +39,7 @@ public class AuthServic {
     private final PasswordEncoder encoder;
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
+    private final SecurityFacade securityFacade;
 
     @Transactional
     public RegistroResponse registrar(RegistroRequest request){
@@ -119,13 +121,13 @@ public class AuthServic {
     }
 
     @Transactional
-    public MeResponse actualizarPerfil(CustomUserDetails usuario, PerfilUpdate request) {
-        Usuario autenticado = usuarioRepo.findById(usuario.getId())
-                .orElseThrow(() -> new UsuarioNoEncontradoException("Usuario no encontrado"));
+    public MeResponse actualizarPerfil(PerfilUpdate request) {
+
+        Usuario autenticado = securityFacade.getUsuarioActual();
 
         if (!autenticado.getCorreo().equalsIgnoreCase(request.correo())
                 && usuarioRepo.existsByCorreo(request.correo())) {
-            throw new DuplicateException("Correo: " + request.correo() + " ,ya se encuentra registrado");
+            throw new DuplicateException("Correo: "+request.correo()+" ,ya se encuentra registrado");
         }
 
         autenticado.setNombre(request.nombre());
@@ -134,7 +136,7 @@ public class AuthServic {
         autenticado.setCorreo(request.correo());
         autenticado.setTelefono(request.telefono());
 
-        autenticado = usuarioRepo.save(autenticado);
+        securityFacade.getPrincipal().setUsuario(autenticado);
 
         return new MeResponse(
                 autenticado.getId(),
@@ -149,9 +151,8 @@ public class AuthServic {
     }
 
     @Transactional
-    public void cambiarContrasena(CustomUserDetails usuario, PerfilContrasenaUpdate request) {
-        Usuario autenticado = usuarioRepo.findById(usuario.getId())
-                .orElseThrow(() -> new UsuarioNoEncontradoException("Usuario no encontrado"));
+    public void cambiarContrasena(PerfilContrasenaUpdate request) {
+        Usuario autenticado = securityFacade.getUsuarioActual();
 
         if (!encoder.matches(request.contrasenaActual(), autenticado.getContrasenaHash())) {
             throw new ReglaNegocioException("La contraseña actual es incorrecta");
@@ -162,13 +163,11 @@ public class AuthServic {
         }
 
         autenticado.setContrasenaHash(encoder.encode(request.nuevaContrasena()));
-        usuarioRepo.save(autenticado);
     }
 
     @Transactional(readOnly = true)
-    public MeResponse autenticado(CustomUserDetails usuario) {
-        Usuario autenticado = usuarioRepo.findById(usuario.getId())
-                .orElseThrow(() -> new UsuarioNoEncontradoException("Usuario no encontrado"));
+    public MeResponse autenticado() {
+        Usuario autenticado = securityFacade.getUsuarioActual();
 
         return new MeResponse(
                 autenticado.getId(),
