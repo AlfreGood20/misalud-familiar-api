@@ -1,6 +1,5 @@
 package io.github.alfregood20.apigestorfamiliarmedico.estudio;
 
-import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
 import io.github.alfregood20.apigestorfamiliarmedico.estudio.dto.EstudioLaboratorioRequest;
 import io.github.alfregood20.apigestorfamiliarmedico.estudio.dto.EstudioLaboratorioResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.estudio.dto.EstudioLaboratorioUpdate;
@@ -18,7 +17,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -38,11 +36,10 @@ public class EstudioLaboratorioControl {
     )
     @PostMapping
     public ResponseEntity<EstudioLaboratorioResponse> crearNuevo(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @Valid @RequestBody EstudioLaboratorioRequest request
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(estudioLaboratorioServ.crearNuevo(usuario, request));
+                .body(estudioLaboratorioServ.crearNuevo(request));
     }
 
     @Operation(
@@ -51,7 +48,6 @@ public class EstudioLaboratorioControl {
     )
     @GetMapping
     public ResponseEntity<Page<EstudioLaboratorioResponse>> obtenerPorFiltros(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @RequestParam(required = false) Long idIntegrante,
             @RequestParam(required = false) CategoriaEstudioEnum categoria,
             @RequestParam(required = false) EstadoEstudioEnum estado,
@@ -60,7 +56,7 @@ public class EstudioLaboratorioControl {
             @ParameterObject @PageableDefault(size = 15, sort = "fechaEstudio", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         return ResponseEntity.ok(estudioLaboratorioServ.obtenerPorFiltros(
-                usuario, idIntegrante, categoria, estado, pendientes, busqueda, pageable
+                idIntegrante, categoria, estado, pendientes, busqueda, pageable
         ));
     }
 
@@ -70,10 +66,9 @@ public class EstudioLaboratorioControl {
     )
     @GetMapping("/{idEstudio}")
     public ResponseEntity<EstudioLaboratorioResponse> obtenerPorId(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idEstudio
     ) {
-        return ResponseEntity.ok(estudioLaboratorioServ.obtenerPorId(usuario, idEstudio));
+        return ResponseEntity.ok(estudioLaboratorioServ.obtenerPorId(idEstudio));
     }
 
     @Operation(
@@ -82,11 +77,10 @@ public class EstudioLaboratorioControl {
     )
     @PutMapping("/{idEstudio}")
     public ResponseEntity<EstudioLaboratorioResponse> actualizar(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idEstudio,
             @Valid @RequestBody EstudioLaboratorioUpdate request
     ) {
-        return ResponseEntity.ok(estudioLaboratorioServ.actualizar(usuario, idEstudio, request));
+        return ResponseEntity.ok(estudioLaboratorioServ.actualizar(idEstudio, request));
     }
 
     @Operation(
@@ -95,11 +89,10 @@ public class EstudioLaboratorioControl {
     )
     @PatchMapping("/{idEstudio}/resultado")
     public ResponseEntity<EstudioLaboratorioResponse> cargarResultado(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idEstudio,
             @Valid @RequestBody EstudioResultadoRequest request
     ) {
-        return ResponseEntity.ok(estudioLaboratorioServ.cargarResultado(usuario, idEstudio, request));
+        return ResponseEntity.ok(estudioLaboratorioServ.cargarResultado(idEstudio, request));
     }
 
     @Operation(
@@ -108,10 +101,9 @@ public class EstudioLaboratorioControl {
     )
     @DeleteMapping("/{idEstudio}")
     public ResponseEntity<Void> eliminar(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idEstudio
     ) {
-        estudioLaboratorioServ.eliminar(usuario, idEstudio);
+        estudioLaboratorioServ.eliminar(idEstudio);
         return ResponseEntity.noContent().build();
     }
 }

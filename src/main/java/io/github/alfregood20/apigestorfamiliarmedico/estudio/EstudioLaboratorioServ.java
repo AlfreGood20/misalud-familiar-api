@@ -1,6 +1,6 @@
 package io.github.alfregood20.apigestorfamiliarmedico.estudio;
 
-import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
+import io.github.alfregood20.apigestorfamiliarmedico.configuration.SecurityFacade;
 import io.github.alfregood20.apigestorfamiliarmedico.consultas.Consulta;
 import io.github.alfregood20.apigestorfamiliarmedico.consultas.ConsultaRepo;
 import io.github.alfregood20.apigestorfamiliarmedico.consultas.dto.ConsultaResponse;
@@ -13,12 +13,9 @@ import io.github.alfregood20.apigestorfamiliarmedico.estudio.enums.CategoriaEstu
 import io.github.alfregood20.apigestorfamiliarmedico.estudio.enums.EstadoEstudioEnum;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.RecursoNoEncontradoException;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.ReglaNegocioException;
-import io.github.alfregood20.apigestorfamiliarmedico.exception.UsuarioNoEncontradoException;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.Integrante;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.IntegranteRepo;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.dto.IntegranteResponse;
-import io.github.alfregood20.apigestorfamiliarmedico.usuario.Usuario;
-import io.github.alfregood20.apigestorfamiliarmedico.usuario.UsuarioRepo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -30,16 +27,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class EstudioLaboratorioServ {
 
     private final EstudioLaboratorioRepo estudioLaboratorioRepo;
-    private final UsuarioRepo usuarioRepo;
     private final IntegranteRepo integranteRepo;
     private final ConsultaRepo consultaRepo;
 
-    @Transactional
-    public EstudioLaboratorioResponse crearNuevo(CustomUserDetails usuario, EstudioLaboratorioRequest request) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
+    private final SecurityFacade securityFacade;
 
+    @Transactional
+    public EstudioLaboratorioResponse crearNuevo(EstudioLaboratorioRequest request) {
         // 1. Validar que el integrante exista y pertenezca a la familia del usuario
-        Integrante integrante = integranteRepo.findByIdAndFamilia(request.idIntegrante(), autenticado.getFamilia())
+        Integrante integrante = integranteRepo.findByIdAndFamilia(request.idIntegrante(), securityFacade.getFamilia())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Integrante con ID: " + request.idIntegrante() + " no encontrado"));
 
         // 2. Validar fecha lógica (no puede hacerse un estudio antes de nacer)
@@ -50,7 +46,7 @@ public class EstudioLaboratorioServ {
         // 3. Validar la consulta opcional (si viene, debe ser de la misma familia, del mismo integrante y no estar cancelada)
         Consulta consulta = null;
         if (request.idConsulta() != null) {
-            consulta = consultaRepo.findByIdAndIntegranteFamilia(request.idConsulta(), autenticado.getFamilia())
+            consulta = consultaRepo.findByIdAndIntegranteFamilia(request.idConsulta(), securityFacade.getFamilia())
                     .orElseThrow(() -> new RecursoNoEncontradoException("Consulta con ID: "+request.idConsulta() +" no encontrada"));
 
             if (!consulta.getIntegrante().getId().equals(integrante.getId())) {
@@ -77,21 +73,17 @@ public class EstudioLaboratorioServ {
     }
 
     @Transactional
-    public void eliminar(CustomUserDetails usuario, Long idEstudio) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-
-        EstudioLaboratorio estudio = estudioLaboratorioRepo.findByIdAndIntegranteFamilia(idEstudio, autenticado.getFamilia())
+    public void eliminar(Long idEstudio) {
+        EstudioLaboratorio estudio = estudioLaboratorioRepo.findByIdAndIntegranteFamilia(idEstudio, securityFacade.getFamilia())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Estudio de laboratorio con ID: "+idEstudio+" no encontrado"));
 
         estudioLaboratorioRepo.delete(estudio);
     }
 
     @Transactional
-    public EstudioLaboratorioResponse actualizar(CustomUserDetails usuario, Long idEstudio, EstudioLaboratorioUpdate request) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-
+    public EstudioLaboratorioResponse actualizar(Long idEstudio, EstudioLaboratorioUpdate request) {
         // 1. Buscar el estudio validando que pertenezca a un integrante de la familia
-        EstudioLaboratorio estudio = estudioLaboratorioRepo.findByIdAndIntegranteFamilia(idEstudio, autenticado.getFamilia())
+        EstudioLaboratorio estudio = estudioLaboratorioRepo.findByIdAndIntegranteFamilia(idEstudio, securityFacade.getFamilia())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Estudio de laboratorio con ID: "+idEstudio+" no encontrado"));
 
         // 2. Validar fecha lógica respecto al nacimiento del integrante
@@ -102,7 +94,7 @@ public class EstudioLaboratorioServ {
         // 3. Validar la consulta opcional (si viene, debe ser de la misma familia, del mismo integrante y no estar cancelada)
         Consulta consulta = null;
         if (request.idConsulta() != null) {
-            consulta = consultaRepo.findByIdAndIntegranteFamilia(request.idConsulta(), autenticado.getFamilia())
+            consulta = consultaRepo.findByIdAndIntegranteFamilia(request.idConsulta(), securityFacade.getFamilia())
                     .orElseThrow(() -> new RecursoNoEncontradoException("Consulta con ID: "+request.idConsulta()+" no encontrada"));
 
             if (!consulta.getIntegrante().getId().equals(estudio.getIntegrante().getId())) {
@@ -143,12 +135,10 @@ public class EstudioLaboratorioServ {
     }
 
     @Transactional
-    public EstudioLaboratorioResponse cargarResultado(CustomUserDetails usuario, Long idEstudio, EstudioResultadoRequest request) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-
+    public EstudioLaboratorioResponse cargarResultado(Long idEstudio, EstudioResultadoRequest request) {
         // 1. Buscar el estudio validando que pertenezca a la familia del usuario
         EstudioLaboratorio estudio = estudioLaboratorioRepo
-                .findByIdAndIntegranteFamilia(idEstudio, autenticado.getFamilia())
+                .findByIdAndIntegranteFamilia(idEstudio, securityFacade.getFamilia())
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "Estudio de laboratorio con ID: " + idEstudio + " no encontrado"
                 ));
@@ -169,10 +159,8 @@ public class EstudioLaboratorioServ {
     }
 
     @Transactional(readOnly = true)
-    public EstudioLaboratorioResponse obtenerPorId(CustomUserDetails usuario, Long idEstudio) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-
-        EstudioLaboratorio estudio = estudioLaboratorioRepo.findByIdAndIntegranteFamilia(idEstudio, autenticado.getFamilia())
+    public EstudioLaboratorioResponse obtenerPorId(Long idEstudio) {
+        EstudioLaboratorio estudio = estudioLaboratorioRepo.findByIdAndIntegranteFamilia(idEstudio, securityFacade.getFamilia())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Estudio de laboratorio con ID: "+idEstudio+ " no encontrado"));
 
         return toResponse(estudio);
@@ -180,7 +168,6 @@ public class EstudioLaboratorioServ {
 
     @Transactional(readOnly = true)
     public Page<EstudioLaboratorioResponse> obtenerPorFiltros(
-            CustomUserDetails usuario,
             Long idIntegrante,
             CategoriaEstudioEnum categoria,
             EstadoEstudioEnum estado,
@@ -188,10 +175,9 @@ public class EstudioLaboratorioServ {
             String busqueda,
             Pageable pageable
     ) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
 
         Page<EstudioLaboratorio> pagina = estudioLaboratorioRepo.obtenerPorFiltros(
-                autenticado.getFamilia(),
+                securityFacade.getFamilia(),
                 idIntegrante,
                 categoria,
                 estado,
@@ -237,11 +223,6 @@ public class EstudioLaboratorioServ {
                 .archivoUrl(request.archivoUrl())
                 .costo(request.costo())
                 .build();
-    }
-
-    private Usuario buscarUsuarioPorId(Long id){
-        return usuarioRepo.findById(id)
-                .orElseThrow(() -> new UsuarioNoEncontradoException("Usuario no encontrado"));
     }
 
     private ConsultaResponse toConsultaResponse(Consulta entity){
