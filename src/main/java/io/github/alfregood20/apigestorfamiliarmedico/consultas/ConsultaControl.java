@@ -1,6 +1,5 @@
 package io.github.alfregood20.apigestorfamiliarmedico.consultas;
 
-import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
 import io.github.alfregood20.apigestorfamiliarmedico.consultas.dto.ConsultaConcluirRequest;
 import io.github.alfregood20.apigestorfamiliarmedico.consultas.dto.ConsultaDetalleResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.consultas.dto.ConsultaRequest;
@@ -19,7 +18,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -38,54 +36,48 @@ public class ConsultaControl {
     @Operation(summary = "Agendar nueva cita medica", description = "**ROLES:** ADMIN")
     @PostMapping
     public ResponseEntity<ConsultaResponse> crearNuevo(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @Valid @RequestBody ConsultaRequest request
     ){
-        return ResponseEntity.status(HttpStatus.CREATED).body(consultaServ.crearNuevo(usuario, request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(consultaServ.crearNuevo(request));
     }
 
     @Operation(summary = "Obtener detalles de una consulta", description = "**ROLES:** ADMIN")
     @GetMapping("/{idConsulta}")
     public ResponseEntity<ConsultaDetalleResponse> obtenerDetalles(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idConsulta
     ){
-        return ResponseEntity.ok(consultaServ.obtenerDetallePorId(usuario, idConsulta));
+        return ResponseEntity.ok(consultaServ.obtenerDetallePorId(idConsulta));
     }
 
     @Operation(summary = "Concluir consulta medica a realizada", description = "**ROLES:** ADMIN")
     @PatchMapping("/{idConsulta}/concluir")
     public ResponseEntity<ConsultaDetalleResponse> concluirConsulta(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idConsulta,
             @RequestBody @Valid ConsultaConcluirRequest request
     ){
-        return ResponseEntity.ok(consultaServ.concluirConsulta(usuario, idConsulta, request));
+        return ResponseEntity.ok(consultaServ.concluirConsulta(idConsulta, request));
     }
 
     @Operation(summary = "Cancelar consulta medica", description = "**ROLES:** ADMIN")
     @PatchMapping("/{idConsulta}/cancelar")
     public ResponseEntity<ConsultaDetalleResponse> cancelarConsulta(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idConsulta
     ){
-        return ResponseEntity.ok(consultaServ.cancelarConsulta(usuario, idConsulta));
+        return ResponseEntity.ok(consultaServ.cancelarConsulta(idConsulta));
     }
 
     @Operation(summary = "Actualizar datos o reagendar consulta medica", description = "**ROLES:** ADMIN")
     @PutMapping("/{idConsulta}")
     public ResponseEntity<ConsultaResponse> actualizarDatos(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idConsulta,
             @Valid @RequestBody ConsultaRequest request
     ){
-        return ResponseEntity.ok(consultaServ.actualizarCita(usuario, idConsulta, request));
+        return ResponseEntity.ok(consultaServ.actualizarCita(idConsulta, request));
     }
 
     @Operation(summary = "Obtener Historial completo de las consultas medicas de la familia", description = "**ROLES:** ADMIN")
     @GetMapping
     public ResponseEntity<Page<ConsultaResponse>> obtenerPorFiltros(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @Parameter(description = "Identicador del integrante de la familia")
             @RequestParam(required = false) Long idIntegrante,
             @Parameter(description = "Indentificador del medico de la familia")
@@ -102,18 +94,16 @@ public class ConsultaControl {
 
     ){
         return ResponseEntity.ok(consultaServ.obtenerPorFiltros(
-                usuario,idIntegrante,idMedico,estado, fechaDesde,
-                fechaHasta, busqueda, pageable
+                idIntegrante,idMedico,estado, fechaDesde, fechaHasta, busqueda, pageable
         ));
     }
 
     @Operation(summary = "Eliminar consulta medica", description = "**ROLES:** ADMIN")
     @DeleteMapping("/{idConsulta}")
     public ResponseEntity<Void> eliminarPorId(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idConsulta
     ){
-        consultaServ.eliminarPorId(usuario, idConsulta);
+        consultaServ.eliminarPorId(idConsulta);
         return ResponseEntity.noContent().build();
     }
 }
