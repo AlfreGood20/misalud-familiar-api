@@ -1,13 +1,11 @@
 package io.github.alfregood20.apigestorfamiliarmedico.receta;
 
-import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
+import io.github.alfregood20.apigestorfamiliarmedico.configuration.SecurityFacade;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.RecursoNoEncontradoException;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.ReglaNegocioException;
 import io.github.alfregood20.apigestorfamiliarmedico.integrante.Integrante;
 import io.github.alfregood20.apigestorfamiliarmedico.receta.dto.TomaProgramadaAgendaResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.receta.enums.EstadoTomaEnum;
-import io.github.alfregood20.apigestorfamiliarmedico.usuario.Usuario;
-import io.github.alfregood20.apigestorfamiliarmedico.usuario.UsuarioRepo;
 import io.github.alfregood20.apigestorfamiliarmedico.receta.dto.TomaEstadoRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -25,11 +23,10 @@ import java.util.List;
 public class TomaProgramadaServ {
 
     private final TomaProgramadaRepo tomaProgramadaRepo;
-    private final UsuarioRepo usuarioRepo;
+    private final SecurityFacade securityFacade;
 
     @Transactional(readOnly = true)
     public Page<TomaProgramadaAgendaResponse> obtenerTomas(
-            CustomUserDetails usuario,
             LocalDate fechaInicio,
             LocalDate fechaFin,
             Long idIntegrante,
@@ -44,10 +41,8 @@ public class TomaProgramadaServ {
             throw new ReglaNegocioException("La fecha de inicio no puede ser posterior a la fecha fin");
         }
 
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-
         return tomaProgramadaRepo.buscarPorRangoYFiltros(
-                        autenticado.getFamilia(),
+                        securityFacade.getFamilia(),
                         inicioEfectivo,
                         finEfectivo,
                         idIntegrante,
@@ -58,11 +53,9 @@ public class TomaProgramadaServ {
     }
 
     @Transactional
-    public TomaProgramadaAgendaResponse actualizarEstado(CustomUserDetails usuario, Long idToma, TomaEstadoRequest request) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-
+    public TomaProgramadaAgendaResponse actualizarEstado(Long idToma, TomaEstadoRequest request) {
         TomaProgramada toma = tomaProgramadaRepo
-                .findByIdAndDetalleRecetaRecetaIntegranteFamilia(idToma, autenticado.getFamilia())
+                .findByIdAndDetalleRecetaRecetaIntegranteFamilia(idToma, securityFacade.getFamilia())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Toma programada con ID: "+idToma+" no encontrada"));
 
         if (toma.getEstado() == EstadoTomaEnum.CANCELADA && request.estado() != EstadoTomaEnum.CANCELADA) {
@@ -83,14 +76,11 @@ public class TomaProgramadaServ {
 
     @Transactional(readOnly = true)
     public List<TomaProgramadaAgendaResponse> obtenerTomasPorReceta(
-            CustomUserDetails usuario,
             Long idReceta,
             EstadoTomaEnum estado
     ) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-
         return tomaProgramadaRepo
-                .buscarPorRecetaYFamilia(idReceta, autenticado.getFamilia(), estado)
+                .buscarPorRecetaYFamilia(idReceta, securityFacade.getFamilia(), estado)
                 .stream()
                 .map(this::toAgendaResponse)
                 .toList();
@@ -98,12 +88,6 @@ public class TomaProgramadaServ {
 
 
     //======= Funciones reutilizables =====
-
-    private Usuario buscarUsuarioPorId(Long id){
-        return usuarioRepo.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario con ID:"+id+" no encontrado"));
-    }
-
     private TomaProgramadaAgendaResponse toAgendaResponse(TomaProgramada toma) {
         DetalleReceta detalle = toma.getDetalleReceta();
         Receta receta = detalle.getReceta();

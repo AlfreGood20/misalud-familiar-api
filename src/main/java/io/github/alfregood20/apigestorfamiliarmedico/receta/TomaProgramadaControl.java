@@ -1,6 +1,5 @@
 package io.github.alfregood20.apigestorfamiliarmedico.receta;
 
-import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
 import io.github.alfregood20.apigestorfamiliarmedico.receta.dto.TomaProgramadaAgendaResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.receta.enums.EstadoTomaEnum;
 import io.github.alfregood20.apigestorfamiliarmedico.receta.dto.TomaEstadoRequest;
@@ -15,7 +14,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -38,14 +36,13 @@ public class TomaProgramadaControl {
     )
     @GetMapping
     public ResponseEntity<Page<TomaProgramadaAgendaResponse>> obtenerTomas(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaInicio,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaFin,
             @RequestParam(required = false) Long idIntegrante,
             @RequestParam(required = false) EstadoTomaEnum estado,
             @ParameterObject @PageableDefault(size = 20, sort = "fechaHoraProgramada", direction = Sort.Direction.ASC) Pageable pageable
     ) {
-        return ResponseEntity.ok(tomaProgramadaServ.obtenerTomas(usuario, fechaInicio, fechaFin, idIntegrante, estado, pageable));
+        return ResponseEntity.ok(tomaProgramadaServ.obtenerTomas(fechaInicio, fechaFin, idIntegrante, estado, pageable));
     }
 
     @Operation(
@@ -54,11 +51,10 @@ public class TomaProgramadaControl {
     )
     @PatchMapping("/{idToma}/estado")
     public ResponseEntity<TomaProgramadaAgendaResponse> actualizarEstado(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idToma,
             @Valid @RequestBody TomaEstadoRequest request
     ) {
-        return ResponseEntity.ok(tomaProgramadaServ.actualizarEstado(usuario, idToma, request));
+        return ResponseEntity.ok(tomaProgramadaServ.actualizarEstado(idToma, request));
     }
 
     @Operation(
@@ -67,10 +63,9 @@ public class TomaProgramadaControl {
     )
     @GetMapping("/recetas/{idReceta}")
     public ResponseEntity<List<TomaProgramadaAgendaResponse>> obtenerTomasPorReceta(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idReceta,
             @RequestParam(required = false) EstadoTomaEnum estado
     ) {
-        return ResponseEntity.ok(tomaProgramadaServ.obtenerTomasPorReceta(usuario, idReceta, estado));
+        return ResponseEntity.ok(tomaProgramadaServ.obtenerTomasPorReceta(idReceta, estado));
     }
 }
