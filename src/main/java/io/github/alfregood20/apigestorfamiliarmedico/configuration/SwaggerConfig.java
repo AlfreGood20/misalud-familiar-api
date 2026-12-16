@@ -16,7 +16,11 @@ public class SwaggerConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("Api MiSalud Familiar")
-                        .description("Documentacion intereactiva para endpoints para el control de informacion familiar medico. ")
+                        .description("""
+                    <img src="/logo.svg" alt="Logo MiSalud Familiar" width="120" style="margin-bottom: 12px;" />
+                    
+                    Documentación interactiva de endpoints para el control de información médica familiar.
+                    """)
                         .contact(new Contact()
                                 .name("github: AlfreGood20")
                                 .url("https://github.com/AlfreGood20/misalud-familiar-api")

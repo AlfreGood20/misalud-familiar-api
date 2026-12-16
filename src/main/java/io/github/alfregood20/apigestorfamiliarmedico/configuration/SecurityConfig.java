@@ -52,8 +52,8 @@ public class SecurityConfig {
                         .requestMatchers("/auth/login", "/auth/registro", "/health").permitAll()
                         .requestMatchers("/auth/me/**", "/auth/logout").authenticated()
 
-                        // Swagger
-                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger", "/api-docs/**").permitAll()
+                        // Documenatcion scalar + OpenApi
+                        .requestMatchers("/scalar/**", "/v3/api-docs/**","/api-docs/**","/logo.svg").permitAll()
 
                         // Usuarios / Cuidadores (solo ADMIN)
                         .requestMatchers("/usuarios/**").hasRole("ADMIN")
