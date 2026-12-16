@@ -1,6 +1,5 @@
 package io.github.alfregood20.apigestorfamiliarmedico.receta;
 
-import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
 import io.github.alfregood20.apigestorfamiliarmedico.receta.dto.RecetaRequest;
 import io.github.alfregood20.apigestorfamiliarmedico.receta.dto.RecetaResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.receta.dto.RecetaUpdate;
@@ -15,7 +14,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -35,11 +33,10 @@ public class RecetaControl {
     )
     @PostMapping
     public ResponseEntity<RecetaResponse> crearReceta(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @Valid @RequestBody RecetaRequest request
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(recetaServ.crearReceta(usuario, request));
+                .body(recetaServ.crearReceta(request));
     }
 
     @Operation(
@@ -48,7 +45,6 @@ public class RecetaControl {
     )
     @GetMapping
     public ResponseEntity<Page<RecetaResponse>> obtenerPorFiltros(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @RequestParam(required = false) Long idIntegrante,
             @RequestParam(required = false) Long idConsulta,
             @RequestParam(required = false) Boolean activa,
@@ -56,7 +52,7 @@ public class RecetaControl {
             @ParameterObject @PageableDefault(size = 15, sort = "fechaEmision", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         return ResponseEntity.ok(recetaServ.obtenerPorFiltros(
-                usuario, idIntegrante, idConsulta, activa, busqueda, pageable
+                idIntegrante, idConsulta, activa, busqueda, pageable
         ));
     }
 
@@ -66,10 +62,9 @@ public class RecetaControl {
     )
     @GetMapping("/{idReceta}")
     public ResponseEntity<RecetaResponse> obtenerPorId(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idReceta
     ) {
-        return ResponseEntity.ok(recetaServ.obtenerPorId(usuario, idReceta));
+        return ResponseEntity.ok(recetaServ.obtenerPorId(idReceta));
     }
 
     @Operation(
@@ -78,11 +73,10 @@ public class RecetaControl {
     )
     @PutMapping("/{idReceta}")
     public ResponseEntity<RecetaResponse> actualizarReceta(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idReceta,
             @Valid @RequestBody RecetaUpdate request
     ) {
-        return ResponseEntity.ok(recetaServ.actualizarReceta(usuario, idReceta, request));
+        return ResponseEntity.ok(recetaServ.actualizarReceta(idReceta, request));
     }
 
     @Operation(
@@ -91,10 +85,9 @@ public class RecetaControl {
     )
     @PatchMapping("/{idReceta}/finalizar")
     public ResponseEntity<RecetaResponse> finalizarReceta(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idReceta
     ) {
-        return ResponseEntity.ok(recetaServ.finalizarReceta(usuario, idReceta));
+        return ResponseEntity.ok(recetaServ.finalizarReceta(idReceta));
     }
 
     @Operation(
@@ -103,10 +96,9 @@ public class RecetaControl {
     )
     @DeleteMapping("/{idReceta}")
     public ResponseEntity<Void> eliminarReceta(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idReceta
     ) {
-        recetaServ.eliminarReceta(usuario, idReceta);
+        recetaServ.eliminarReceta(idReceta);
         return ResponseEntity.noContent().build();
     }
 }

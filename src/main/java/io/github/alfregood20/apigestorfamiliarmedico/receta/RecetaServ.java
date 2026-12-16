@@ -1,6 +1,6 @@
 package io.github.alfregood20.apigestorfamiliarmedico.receta;
 
-import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
+import io.github.alfregood20.apigestorfamiliarmedico.configuration.SecurityFacade;
 import io.github.alfregood20.apigestorfamiliarmedico.consultas.Consulta;
 import io.github.alfregood20.apigestorfamiliarmedico.consultas.ConsultaRepo;
 import io.github.alfregood20.apigestorfamiliarmedico.consultas.dto.ConsultaResponse;
@@ -15,8 +15,6 @@ import io.github.alfregood20.apigestorfamiliarmedico.medicamento.MedicamentoRepo
 import io.github.alfregood20.apigestorfamiliarmedico.medicamento.dto.MedicamentoResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.receta.dto.*;
 import io.github.alfregood20.apigestorfamiliarmedico.receta.enums.EstadoTomaEnum;
-import io.github.alfregood20.apigestorfamiliarmedico.usuario.Usuario;
-import io.github.alfregood20.apigestorfamiliarmedico.usuario.UsuarioRepo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,18 +29,18 @@ import java.util.List;
 public class RecetaServ {
 
     private final RecetaRepo recetaRepo;
-    private final UsuarioRepo usuarioRepo;
     private final MedicamentoRepo medicamentoRepo;
     private final IntegranteRepo integranteRepo;
     private final ConsultaRepo consultaRepo;
     private final TomaProgramadaRepo tomaProgramadRepo;
 
+    private final SecurityFacade securityFacade;
+
     @Transactional
-    public RecetaResponse crearReceta(CustomUserDetails usuario, RecetaRequest request) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
+    public RecetaResponse crearReceta(RecetaRequest request) {
 
         // 1. Validar que el integrante pertenezca a la familia
-        Integrante integrante = integranteRepo.findByIdAndFamilia(request.idIntegrante(), autenticado.getFamilia())
+        Integrante integrante = integranteRepo.findByIdAndFamilia(request.idIntegrante(), securityFacade.getFamilia())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Integrante con ID: "+request.idIntegrante()+" no encontrado"));
 
         // 2. Validar fecha lógica de emisión
@@ -53,7 +51,7 @@ public class RecetaServ {
         // 3. Validar consulta opcional y verificar que sea del mismo integrante y no esté cancelada
         Consulta consulta = null;
         if (request.idConsulta() != null) {
-            consulta = consultaRepo.findByIdAndIntegranteFamilia(request.idConsulta(), autenticado.getFamilia())
+            consulta = consultaRepo.findByIdAndIntegranteFamilia(request.idConsulta(), securityFacade.getFamilia())
                     .orElseThrow(() -> new RecursoNoEncontradoException("Consulta con ID: "+request.idConsulta()+" no encontrada"));
 
             if (!consulta.getIntegrante().getId().equals(integrante.getId())) {
@@ -92,22 +90,18 @@ public class RecetaServ {
     }
 
     @Transactional(readOnly = true)
-    public RecetaResponse obtenerPorId(CustomUserDetails usuario, Long idReceta) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
+    public RecetaResponse obtenerPorId(Long idReceta) {
 
-        Receta receta = recetaRepo.findByIdAndIntegranteFamilia(idReceta, autenticado.getFamilia())
-                .orElseThrow(() -> new RecursoNoEncontradoException("Receta médica con ID: "+idReceta+" no encontrada"));
+        Receta receta = buscarRecetaPorId(idReceta);
 
         return toResponse(receta);
     }
 
     @Transactional
-    public RecetaResponse finalizarReceta(CustomUserDetails usuario, Long idReceta) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
+    public RecetaResponse finalizarReceta(Long idReceta) {
 
         // 1. Validar que la receta exista y pertenezca a la familia
-        Receta receta = recetaRepo.findByIdAndIntegranteFamilia(idReceta, autenticado.getFamilia())
-                .orElseThrow(() -> new RecursoNoEncontradoException("Receta médica con ID: " +idReceta+" no encontrada"));
+        Receta receta = buscarRecetaPorId(idReceta);
 
         // 2. Validar regla de negocio: evitar finalizar una receta que ya fue suspendida/finalizada
         if (!receta.isActiva()) {
@@ -129,30 +123,26 @@ public class RecetaServ {
     }
 
     @Transactional
-    public void eliminarReceta(CustomUserDetails usuario, Long idReceta) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
+    public void eliminarReceta(Long idReceta) {
 
-        Receta receta = recetaRepo.findByIdAndIntegranteFamilia(idReceta, autenticado.getFamilia())
-                .orElseThrow(() -> new RecursoNoEncontradoException("Receta médica con ID: " + idReceta + " no encontrada"));
+        Receta receta = buscarRecetaPorId(idReceta);
 
         recetaRepo.delete(receta);
     }
 
     @Transactional(readOnly = true)
-    public Page<RecetaResponse> obtenerPorFiltros(CustomUserDetails usuario, Long idIntegrante, Long idConsulta, Boolean activa, String busqueda, Pageable pageable) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-
-        Page<Receta> pagina = recetaRepo.obtenerPorFiltros(autenticado.getFamilia(), idIntegrante, idConsulta, activa, busqueda, pageable);
+    public Page<RecetaResponse> obtenerPorFiltros(
+            Long idIntegrante, Long idConsulta, Boolean activa, String busqueda, Pageable pageable
+    ) {
+        Page<Receta> pagina = recetaRepo.obtenerPorFiltros(securityFacade.getFamilia(), idIntegrante, idConsulta, activa, busqueda, pageable);
         return pagina.map(this::toResponse);
     }
 
     @Transactional
-    public RecetaResponse actualizarReceta(CustomUserDetails usuario, Long idReceta, RecetaUpdate request) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
+    public RecetaResponse actualizarReceta(Long idReceta, RecetaUpdate request) {
 
         // 1. Buscar la receta validando pertenencia familiar
-        Receta receta = recetaRepo.findByIdAndIntegranteFamilia(idReceta, autenticado.getFamilia())
-                .orElseThrow(() -> new RecursoNoEncontradoException("Receta médica con ID: "+idReceta+" no encontrada"));
+        Receta receta = buscarRecetaPorId(idReceta);
 
         // 2. Validar fecha lógica de emisión contra nacimiento del paciente
         if (request.fechaEmision().isBefore(receta.getIntegrante().getFechaNacimiento())) {
@@ -162,7 +152,7 @@ public class RecetaServ {
         // 3. Validar consulta opcional (vincular, cambiar o desvincular si viene null)
         Consulta consulta = null;
         if (request.idConsulta() != null) {
-            consulta = consultaRepo.findByIdAndIntegranteFamilia(request.idConsulta(), autenticado.getFamilia())
+            consulta = consultaRepo.findByIdAndIntegranteFamilia(request.idConsulta(), securityFacade.getFamilia())
                     .orElseThrow(() -> new RecursoNoEncontradoException("Consulta con ID: "+request.idConsulta()+" no encontrada"));
 
             if (!consulta.getIntegrante().getId().equals(receta.getIntegrante().getId())) {
@@ -183,9 +173,11 @@ public class RecetaServ {
     }
 
     // ============ Funciones reutilizables ============
-    private Usuario buscarUsuarioPorId(Long id){
-        return usuarioRepo.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario con ID:"+id+" no encontrado"));
+    private Receta buscarRecetaPorId(Long idReceta) {
+        return recetaRepo.findByIdAndIntegranteFamilia(idReceta, securityFacade.getFamilia())
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "Receta médica con ID: " + idReceta + " no encontrada"
+                ));
     }
 
     private Receta toEntity(RecetaRequest request) {
