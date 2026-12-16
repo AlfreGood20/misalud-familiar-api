@@ -2,11 +2,8 @@ package io.github.alfregood20.apigestorfamiliarmedico.alerta;
 
 import io.github.alfregood20.apigestorfamiliarmedico.alerta.dto.AlertaResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.alerta.enums.TipoAlertaEnum;
-import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
+import io.github.alfregood20.apigestorfamiliarmedico.configuration.SecurityFacade;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.RecursoNoEncontradoException;
-import io.github.alfregood20.apigestorfamiliarmedico.exception.UsuarioNoEncontradoException;
-import io.github.alfregood20.apigestorfamiliarmedico.usuario.Usuario;
-import io.github.alfregood20.apigestorfamiliarmedico.usuario.UsuarioRepo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,34 +15,28 @@ import org.springframework.transaction.annotation.Transactional;
 public class AlertaServ {
 
     private final AlertaRepo alertaRepo;
-    private final UsuarioRepo usuarioRepo;
+    private final SecurityFacade securityFacade;
 
     @Transactional(readOnly = true)
     public Page<AlertaResponse> obtenerPorFiltros(
-            CustomUserDetails usuario,
             Long idIntegrante,
             TipoAlertaEnum tipo,
             boolean soloNoLeidas,
             Pageable pageable
     ) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-
         return alertaRepo
-                .buscarPorFiltro(autenticado.getFamilia(), idIntegrante, tipo, soloNoLeidas, pageable)
+                .buscarPorFiltro(securityFacade.getFamilia(), idIntegrante, tipo, soloNoLeidas, pageable)
                 .map(this::toResponse);
     }
 
     @Transactional(readOnly = true)
-    public long contarNoLeidas(CustomUserDetails usuario) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        return alertaRepo.countByFamiliaAndLeidaFalse(autenticado.getFamilia());
+    public long contarNoLeidas() {
+        return alertaRepo.countByFamiliaAndLeidaFalse(securityFacade.getFamilia());
     }
 
     @Transactional
-    public AlertaResponse marcarComoLeida(CustomUserDetails usuario, Long idAlerta) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-
-        Alerta alerta = alertaRepo.findByIdAndFamilia(idAlerta, autenticado.getFamilia())
+    public AlertaResponse marcarComoLeida(Long idAlerta) {
+        Alerta alerta = alertaRepo.findByIdAndFamilia(idAlerta, securityFacade.getFamilia())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Alerta con ID: "+idAlerta+" no encontrada"));
 
         if (!alerta.isLeida()) {
@@ -57,16 +48,13 @@ public class AlertaServ {
     }
 
     @Transactional
-    public int marcarTodasComoLeidas(CustomUserDetails usuario) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        return alertaRepo.marcarTodasComoLeidas(autenticado.getFamilia());
+    public int marcarTodasComoLeidas() {
+        return alertaRepo.marcarTodasComoLeidas(securityFacade.getFamilia());
     }
 
     @Transactional
-    public void eliminar(CustomUserDetails usuario, Long idAlerta) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-
-        Alerta alerta = alertaRepo.findByIdAndFamilia(idAlerta, autenticado.getFamilia())
+    public void eliminar(Long idAlerta) {
+        Alerta alerta = alertaRepo.findByIdAndFamilia(idAlerta, securityFacade.getFamilia())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Alerta con ID: " +idAlerta+" no encontrada"));
 
         alertaRepo.delete(alerta);
@@ -74,11 +62,6 @@ public class AlertaServ {
 
 
     // ======= FUNCIONES REUTILIZABLES ========
-    private Usuario buscarUsuarioPorId(Long idUsuario) {
-        return usuarioRepo.findById(idUsuario)
-                .orElseThrow(() -> new UsuarioNoEncontradoException("Usuario con ID: " + idUsuario + " no encontrado"));
-    }
-
     private AlertaResponse toResponse(Alerta alerta) {
         Long idIntegrante = null;
         String nombreIntegrante = null;

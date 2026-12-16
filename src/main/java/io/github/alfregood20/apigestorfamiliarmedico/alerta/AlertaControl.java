@@ -2,7 +2,6 @@ package io.github.alfregood20.apigestorfamiliarmedico.alerta;
 
 import io.github.alfregood20.apigestorfamiliarmedico.alerta.dto.AlertaResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.alerta.enums.TipoAlertaEnum;
-import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -12,7 +11,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
@@ -33,13 +31,12 @@ public class AlertaControl {
     )
     @GetMapping
     public ResponseEntity<Page<AlertaResponse>> obtenerPorFiltros(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @RequestParam(required = false) Long idIntegrante,
             @RequestParam(required = false) TipoAlertaEnum tipo,
             @RequestParam(required = false, defaultValue = "false") boolean soloNoLeidas,
             @ParameterObject @PageableDefault(size = 15, sort = "fechaGeneracion", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ResponseEntity.ok(alertaServ.obtenerPorFiltros(usuario, idIntegrante, tipo, soloNoLeidas, pageable));
+        return ResponseEntity.ok(alertaServ.obtenerPorFiltros(idIntegrante, tipo, soloNoLeidas, pageable));
     }
 
     @Operation(
@@ -47,10 +44,8 @@ public class AlertaControl {
             description = "Devuelve el total de alertas activas que aún no han sido leídas por la familia para alimentar el indicador de notificaciones."
     )
     @GetMapping("/contador")
-    public ResponseEntity contarNoLeidas(
-            @AuthenticationPrincipal CustomUserDetails usuario
-    ) {
-        return ResponseEntity.ok(Map.of("noLeidas", alertaServ.contarNoLeidas(usuario)));
+    public ResponseEntity contarNoLeidas() {
+        return ResponseEntity.ok(Map.of("noLeidas", alertaServ.contarNoLeidas()));
     }
 
     @Operation(
@@ -59,10 +54,9 @@ public class AlertaControl {
     )
     @PatchMapping("/{idAlerta}/leer")
     public ResponseEntity<AlertaResponse> marcarComoLeida(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idAlerta
     ) {
-        return ResponseEntity.ok(alertaServ.marcarComoLeida(usuario, idAlerta));
+        return ResponseEntity.ok(alertaServ.marcarComoLeida(idAlerta));
     }
 
     @Operation(
@@ -70,10 +64,8 @@ public class AlertaControl {
             description = "Actualiza en una sola operación todas las alertas no leídas de la familia a estado leído (true)."
     )
     @PatchMapping("/leer-todas")
-    public ResponseEntity marcarTodasComoLeidas(
-            @AuthenticationPrincipal CustomUserDetails usuario
-    ) {
-        int actualizadas = alertaServ.marcarTodasComoLeidas(usuario);
+    public ResponseEntity marcarTodasComoLeidas() {
+        int actualizadas = alertaServ.marcarTodasComoLeidas();
         return ResponseEntity.ok(Map.of("actualizadas", actualizadas));
     }
 
@@ -83,10 +75,9 @@ public class AlertaControl {
     )
     @DeleteMapping("/{idAlerta}")
     public ResponseEntity<Void> eliminar(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idAlerta
     ) {
-        alertaServ.eliminar(usuario, idAlerta);
+        alertaServ.eliminar(idAlerta);
         return ResponseEntity.noContent().build();
     }
 
