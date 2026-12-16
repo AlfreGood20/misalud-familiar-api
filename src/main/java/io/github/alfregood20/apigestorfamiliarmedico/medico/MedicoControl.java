@@ -1,6 +1,5 @@
 package io.github.alfregood20.apigestorfamiliarmedico.medico;
 
-import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
 import io.github.alfregood20.apigestorfamiliarmedico.medico.dto.MedicoRequest;
 import io.github.alfregood20.apigestorfamiliarmedico.medico.dto.MedicoResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -9,7 +8,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,10 +26,9 @@ public class MedicoControl {
     )
     @PostMapping
     public ResponseEntity<MedicoResponse> crearNuevo(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @Valid @RequestBody MedicoRequest request
     ){
-        return ResponseEntity.status(HttpStatus.CREATED).body(medicoServ.crearNuevo(usuario, request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(medicoServ.crearNuevo(request));
     }
 
     @Operation(
@@ -39,10 +36,8 @@ public class MedicoControl {
             description = "**ROLE:** ADMIN Y CUIDADOR"
     )
     @GetMapping
-    public ResponseEntity<List<MedicoResponse>> listado(
-            @AuthenticationPrincipal CustomUserDetails usuario
-    ){
-        return ResponseEntity.ok(medicoServ.listado(usuario));
+    public ResponseEntity<List<MedicoResponse>> listado(){
+        return ResponseEntity.ok(medicoServ.listado());
     }
 
     @Operation(
@@ -51,10 +46,9 @@ public class MedicoControl {
     )
     @GetMapping("/{idMedico}")
     public ResponseEntity<MedicoResponse> obtenerPorId(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idMedico
     ){
-        return ResponseEntity.ok(medicoServ.obtenerPorId(usuario, idMedico));
+        return ResponseEntity.ok(medicoServ.obtenerPorId(idMedico));
     }
 
     @Operation(
@@ -63,10 +57,9 @@ public class MedicoControl {
     )
     @DeleteMapping("/{idMedico}")
     public ResponseEntity<Void> eliminarPorId(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idMedico
     ){
-        medicoServ.eliminarPorId(usuario, idMedico);
+        medicoServ.eliminarPorId(idMedico);
         return ResponseEntity.noContent().build();
     }
 
