@@ -43,10 +43,9 @@ public class IntegranteControl {
     )
     @PostMapping
     public ResponseEntity<IntegranteResponse> crear(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @Valid @RequestBody IntegranteRequest request
     ){
-        return new ResponseEntity<IntegranteResponse>(integranteServc.crear(usuario, request), HttpStatus.CREATED);
+        return new ResponseEntity<IntegranteResponse>(integranteServc.crear(request), HttpStatus.CREATED);
     }
 
     @Operation(
@@ -54,10 +53,8 @@ public class IntegranteControl {
             description = "**ROLES:** ADMIN y CUIDADOR"
     )
     @GetMapping
-    public ResponseEntity<List<IntegranteResponse>> obtenerListado(
-            @AuthenticationPrincipal CustomUserDetails usuario
-    ){
-        return ResponseEntity.ok(integranteServc.obtenerListado(usuario));
+    public ResponseEntity<List<IntegranteResponse>> obtenerListado(){
+        return ResponseEntity.ok(integranteServc.obtenerListado());
     }
 
     @Operation(
@@ -65,10 +62,8 @@ public class IntegranteControl {
             description = "**ROLE:** ADMIN"
     )
     @DeleteMapping("/{idIntegrante}")
-    public ResponseEntity<Void> eliminar(
-            @AuthenticationPrincipal CustomUserDetails usuario, @PathVariable Long idIntegrante
-    ){
-        integranteServc.eliminar(usuario, idIntegrante);
+    public ResponseEntity<Void> eliminar(@PathVariable Long idIntegrante){
+        integranteServc.eliminar(idIntegrante);
         return ResponseEntity.noContent().build();
     }
 
@@ -78,11 +73,10 @@ public class IntegranteControl {
     )
     @PostMapping("/{idIntegrante}/alergias")
     public ResponseEntity<IntegranteDetalleResponse> asignarAlergia(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idIntegrante,
             @RequestBody @Valid IntegranteAlergiaRequest request
     ){
-        return new ResponseEntity<IntegranteDetalleResponse>(integranteServc.asignarleAlergia(usuario, idIntegrante, request), HttpStatus.CREATED);
+        return new ResponseEntity<IntegranteDetalleResponse>(integranteServc.asignarleAlergia(idIntegrante, request), HttpStatus.CREATED);
     }
 
     @Operation(
@@ -91,11 +85,10 @@ public class IntegranteControl {
     )
     @DeleteMapping("/{idIntegrante}/alergias/{idAlergia}")
     public ResponseEntity<IntegranteDetalleResponse> quitarAlergia(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idIntegrante,
             @PathVariable Long idAlergia
     ) {
-        return ResponseEntity.ok(integranteServc.quitarAlergia(usuario, idIntegrante, idAlergia));
+        return ResponseEntity.ok(integranteServc.quitarAlergia(idIntegrante, idAlergia));
     }
 
     @Operation(
@@ -104,12 +97,11 @@ public class IntegranteControl {
     )
     @PostMapping("/{idIntegrante}/padecimientos")
     public ResponseEntity<IntegranteDetalleResponse> asignarPadecimiento(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idIntegrante,
             @RequestBody @Valid IntegrantePadecimientoRequest request
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(integranteServc.asignarlePadecimiento(usuario, idIntegrante, request));
+                .body(integranteServc.asignarlePadecimiento(idIntegrante, request));
     }
 
     @Operation(
@@ -118,11 +110,10 @@ public class IntegranteControl {
     )
     @DeleteMapping("/{idIntegrante}/padecimientos/{idPadecimiento}")
     public ResponseEntity<IntegranteDetalleResponse> quitarPadecimiento(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idIntegrante,
             @PathVariable Long idPadecimiento
     ) {
-        return ResponseEntity.ok(integranteServc.quitarPadecimiento(usuario, idIntegrante, idPadecimiento));
+        return ResponseEntity.ok(integranteServc.quitarPadecimiento(idIntegrante, idPadecimiento));
     }
 
     @Operation(
@@ -131,14 +122,11 @@ public class IntegranteControl {
     )
     @PatchMapping("/{idIntegrante}/padecimientos/{idPadecimiento}")
     public ResponseEntity<IntegranteDetalleResponse> actualizarPadecimiento(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idIntegrante,
             @PathVariable Long idPadecimiento,
             @RequestBody @Valid ActualizarIntegrantePadecimientoRequest request
     ) {
-        return ResponseEntity.ok(integranteServc.actualizarPadecimiento(
-                usuario, idIntegrante, idPadecimiento, request
-        ));
+        return ResponseEntity.ok(integranteServc.actualizarPadecimiento(idIntegrante, idPadecimiento, request));
     }
 
     @Operation(
@@ -146,11 +134,8 @@ public class IntegranteControl {
             description = "**ROLES:** ADMIN y CUIDADOR"
     )
     @GetMapping("/{idIntegrante}")
-    public ResponseEntity<IntegranteDetalleResponse> obtenerDetalle(
-            @AuthenticationPrincipal CustomUserDetails usuario,
-            @PathVariable Long idIntegrante
-    ){
-        return ResponseEntity.ok(integranteServc.obtenerDetalle(usuario, idIntegrante));
+    public ResponseEntity<IntegranteDetalleResponse> obtenerDetalle(@PathVariable Long idIntegrante){
+        return ResponseEntity.ok(integranteServc.obtenerDetalle(idIntegrante));
     }
 
     @Operation(
@@ -159,11 +144,10 @@ public class IntegranteControl {
     )
     @PutMapping("/{idIntegrante}")
     public ResponseEntity<IntegranteDetalleResponse> actualizarDatos(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idIntegrante,
             @RequestBody @Valid IntegranteRequest request
     ){
-        return ResponseEntity.ok(integranteServc.actualizarDatos(usuario, idIntegrante, request));
+        return ResponseEntity.ok(integranteServc.actualizarDatos(idIntegrante, request));
     }
 
     @Operation(
@@ -172,11 +156,10 @@ public class IntegranteControl {
     )
     @GetMapping("/{idIntegrante}/consultas")
     public ResponseEntity<Page<ConsultaResponse>> obtenerConsultas(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idIntegrante,
             @ParameterObject @PageableDefault(size = 5, sort = "fechaConsulta", direction = Sort.Direction.ASC) Pageable pageable
     ){
-        return ResponseEntity.ok(integranteServc.obtenerConsultas(usuario, idIntegrante, pageable));
+        return ResponseEntity.ok(integranteServc.obtenerConsultas(idIntegrante, pageable));
     }
 
     @Operation(
@@ -185,11 +168,10 @@ public class IntegranteControl {
     )
     @GetMapping("/{idIntegrante}/estudios")
     public ResponseEntity<Page<EstudioLaboratorioResponse>> obtenerEstudios(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idIntegrante,
             @ParameterObject @PageableDefault(size = 5, sort = "fechaEstudio", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ResponseEntity.ok(integranteServc.obtenerEstudios(usuario, idIntegrante, pageable));
+        return ResponseEntity.ok(integranteServc.obtenerEstudios(idIntegrante, pageable));
     }
 
     @Operation(
@@ -198,11 +180,10 @@ public class IntegranteControl {
     )
     @GetMapping("/{idIntegrante}/recetas")
     public ResponseEntity<Page<RecetaResponse>> obtenerRecetas(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idIntegrante,
             @ParameterObject @PageableDefault(size = 5, sort = "fechaEmision", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ResponseEntity.ok(integranteServc.obtenerRecetas(usuario, idIntegrante, pageable));
+        return ResponseEntity.ok(integranteServc.obtenerRecetas(idIntegrante, pageable));
     }
 
     @Operation(
@@ -213,7 +194,6 @@ public class IntegranteControl {
     )
     @GetMapping("/{idIntegrante}/cartilla-vacunacion")
     public ResponseEntity<Page<CartillaVacunacionResponse>> obtenerCartillaVacunacion(
-            @AuthenticationPrincipal CustomUserDetails usuario,
             @PathVariable Long idIntegrante,
             @Parameter(description = "Filtrar vacunas por coincidencia parcial en su nombre")
             @RequestParam(required = false, defaultValue = "") String nombreVacuna,
@@ -221,12 +201,7 @@ public class IntegranteControl {
             @RequestParam(required = false) EstadoVacunaEnum estado,
             @ParameterObject @PageableDefault(size = 5) Pageable pageable
     ){
-        return ResponseEntity.ok(integranteServc.obtenerCartillaVacunacion(
-                nombreVacuna,
-                estado,
-                idIntegrante,
-                usuario,
-                pageable
-        ));
+        return ResponseEntity.ok(integranteServc.obtenerCartillaVacunacion(nombreVacuna, estado, idIntegrante, pageable));
     }
+
 }

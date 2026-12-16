@@ -3,7 +3,7 @@ package io.github.alfregood20.apigestorfamiliarmedico.integrante;
 import io.github.alfregood20.apigestorfamiliarmedico.alergia.*;
 import io.github.alfregood20.apigestorfamiliarmedico.alergia.dto.IntegranteAlergiaRequest;
 import io.github.alfregood20.apigestorfamiliarmedico.alergia.dto.IntegranteAlergiaResponse;
-import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
+import io.github.alfregood20.apigestorfamiliarmedico.configuration.SecurityFacade;
 import io.github.alfregood20.apigestorfamiliarmedico.consultas.Consulta;
 import io.github.alfregood20.apigestorfamiliarmedico.consultas.ConsultaRepo;
 import io.github.alfregood20.apigestorfamiliarmedico.consultas.dto.ConsultaResponse;
@@ -32,7 +32,6 @@ import io.github.alfregood20.apigestorfamiliarmedico.padecimiento.enums.EstadoPa
 import io.github.alfregood20.apigestorfamiliarmedico.receta.RecetaServ;
 import io.github.alfregood20.apigestorfamiliarmedico.receta.dto.RecetaResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.usuario.Usuario;
-import io.github.alfregood20.apigestorfamiliarmedico.usuario.UsuarioRepo;
 import io.github.alfregood20.apigestorfamiliarmedico.vacunas.*;
 import io.github.alfregood20.apigestorfamiliarmedico.vacunas.dto.AplicacionVacunaResponse;
 import io.github.alfregood20.apigestorfamiliarmedico.vacunas.dto.DosisCartillaResponse;
@@ -58,7 +57,6 @@ import java.util.stream.Collectors;
 public class IntegranteServc {
 
     private final IntegranteRepo integranteRepo;
-    private final UsuarioRepo usuarioRepo;
     private final IntegranteAlergiaRepo integranteAlergiaRepo;
     private final AlergiaRepo alergiaRepo;
     private final ConsultaRepo consultaRepo;
@@ -70,38 +68,36 @@ public class IntegranteServc {
     private final EstudioLaboratorioServ estudioLaboratorioServ;
     private final RecetaServ recetaServ;
 
+    private final SecurityFacade securityFacade;
+
     @Transactional
-    public IntegranteResponse crear(CustomUserDetails usuario, IntegranteRequest request){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
+    public IntegranteResponse crear(IntegranteRequest request){
 
         Integrante integrante = toEntity(request);
-        integrante.setFamilia(autenticado.getFamilia());
+        integrante.setFamilia(securityFacade.getFamilia());
 
         return toResponse(integranteRepo.save(integrante));
     }
 
    @Transactional(readOnly = true)
-    public List<IntegranteResponse> obtenerListado(CustomUserDetails usuario){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        return integranteRepo.findByFamilia(autenticado.getFamilia())
+    public List<IntegranteResponse> obtenerListado(){
+
+        return integranteRepo.findByFamilia(securityFacade.getFamilia())
                 .stream()
                 .map(integrante -> toResponse(integrante))
                 .toList();
     }
 
     @Transactional
-    public void eliminar(CustomUserDetails usuario, Long idIntegrante){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        Integrante integrante = buscarIntegrantePorIdYFamilia(idIntegrante, autenticado);
-
+    public void eliminar(Long idIntegrante){
+        Integrante integrante = buscarIntegrantePorId(idIntegrante);
         integranteRepo.delete(integrante);
     }
 
     @Transactional
-    public IntegranteDetalleResponse asignarleAlergia(CustomUserDetails usuario, Long idIntegrante,IntegranteAlergiaRequest request){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        Integrante integrante = buscarIntegrantePorIdYFamilia(idIntegrante, autenticado);
+    public IntegranteDetalleResponse asignarleAlergia(Long idIntegrante,IntegranteAlergiaRequest request){
 
+        Integrante integrante = buscarIntegrantePorId(idIntegrante);
         Alergia alergia = alergiaRepo.findById(request.idAlergia())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Alergia con ID: "+request.idAlergia()+" no encontrado"));
 
@@ -119,15 +115,14 @@ public class IntegranteServc {
                 .observaciones(request.observaciones())
                 .build();
 
-        integranteAlergia = integranteAlergiaRepo.save(integranteAlergia);
-
+        integranteAlergiaRepo.save(integranteAlergia);
         return toDetalleResponse(integrante);
     }
 
     @Transactional
-    public IntegranteDetalleResponse quitarAlergia(CustomUserDetails usuario, Long idIntegrante, Long idAlergia) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        Integrante integrante = buscarIntegrantePorIdYFamilia(idIntegrante, autenticado);
+    public IntegranteDetalleResponse quitarAlergia(Long idIntegrante, Long idAlergia) {
+
+        Integrante integrante = buscarIntegrantePorId(idIntegrante);
         IntegranteAlergiaId id = new IntegranteAlergiaId(idIntegrante, idAlergia);
         IntegranteAlergia integranteAlergia = integranteAlergiaRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
@@ -140,12 +135,10 @@ public class IntegranteServc {
 
     @Transactional
     public IntegranteDetalleResponse asignarlePadecimiento(
-            CustomUserDetails usuario,
             Long idIntegrante,
             IntegrantePadecimientoRequest request
     ) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        Integrante integrante = buscarIntegrantePorIdYFamilia(idIntegrante, autenticado);
+        Integrante integrante = buscarIntegrantePorId(idIntegrante);
         Padecimiento padecimiento = padecimientoRepo.findById(request.idPadecimiento())
                 .filter(Padecimiento::isActivo)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
@@ -172,12 +165,10 @@ public class IntegranteServc {
 
     @Transactional
     public IntegranteDetalleResponse quitarPadecimiento(
-            CustomUserDetails usuario,
             Long idIntegrante,
             Long idPadecimiento
     ) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        Integrante integrante = buscarIntegrantePorIdYFamilia(idIntegrante, autenticado);
+        Integrante integrante = buscarIntegrantePorId(idIntegrante);
         IntegrantePadecimientoId id = new IntegrantePadecimientoId(idIntegrante, idPadecimiento);
         IntegrantePadecimiento integrantePadecimiento = integrantePadecimientoRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
@@ -190,7 +181,6 @@ public class IntegranteServc {
 
     @Transactional
     public IntegranteDetalleResponse actualizarPadecimiento(
-            CustomUserDetails usuario,
             Long idIntegrante,
             Long idPadecimiento,
             ActualizarIntegrantePadecimientoRequest request
@@ -199,8 +189,7 @@ public class IntegranteServc {
             throw new ReglaNegocioException("Debes enviar al menos un dato para actualizar");
         }
 
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        Integrante integrante = buscarIntegrantePorIdYFamilia(idIntegrante, autenticado);
+        Integrante integrante = buscarIntegrantePorId(idIntegrante);
         IntegrantePadecimientoId id = new IntegrantePadecimientoId(idIntegrante, idPadecimiento);
         IntegrantePadecimiento integrantePadecimiento = integrantePadecimientoRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
@@ -222,18 +211,15 @@ public class IntegranteServc {
     }
 
     @Transactional(readOnly = true)
-    public IntegranteDetalleResponse obtenerDetalle(CustomUserDetails usuario, Long idIntegrante){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        Integrante integrante = buscarIntegrantePorIdYFamilia(idIntegrante, autenticado);
-
+    public IntegranteDetalleResponse obtenerDetalle(Long idIntegrante){
+        Integrante integrante = buscarIntegrantePorId(idIntegrante);
         return toDetalleResponse(integrante);
     }
 
     @Transactional
-    public IntegranteDetalleResponse actualizarDatos(CustomUserDetails usuario,Long idIntegrante ,IntegranteRequest request){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        Integrante integrante = buscarIntegrantePorIdYFamilia(idIntegrante, autenticado);
+    public IntegranteDetalleResponse actualizarDatos(Long idIntegrante ,IntegranteRequest request){
 
+        Integrante integrante = buscarIntegrantePorId(idIntegrante);
         boolean eraTitular = integrante.getParentesco() == ParentescoEnum.TITULAR;
         boolean seraTitular = request.parentesco() == ParentescoEnum.TITULAR;
 
@@ -264,39 +250,34 @@ public class IntegranteServc {
 
     @Transactional(readOnly = true)
     public Page<ConsultaResponse> obtenerConsultas(
-            CustomUserDetails usuario,
             Long idIntegrante,
             Pageable pageable
     ){
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        Integrante integrante = buscarIntegrantePorIdYFamilia(idIntegrante, autenticado);
-        Page<Consulta> pageConsultas = consultaRepo.findByIntegranteFamiliaAndIntegrante(autenticado.getFamilia(), integrante, pageable);
+
+        Integrante integrante = buscarIntegrantePorId(idIntegrante);
+        Page<Consulta> pageConsultas = consultaRepo.findByIntegranteFamiliaAndIntegrante(securityFacade.getFamilia(), integrante, pageable);
 
         return pageConsultas.map(this::toConsultaResponse);
     }
 
     @Transactional(readOnly = true)
     public Page<EstudioLaboratorioResponse> obtenerEstudios(
-            CustomUserDetails usuario,
             Long idIntegrante,
             Pageable pageable
     ) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        buscarIntegrantePorIdYFamilia(idIntegrante, autenticado);
+        buscarIntegrantePorId(idIntegrante);
         return estudioLaboratorioServ.obtenerPorFiltros(
-                usuario, idIntegrante, null, null, false, "", pageable
+                idIntegrante, null, null, false, "", pageable
         );
     }
 
     @Transactional(readOnly = true)
     public Page<RecetaResponse> obtenerRecetas(
-            CustomUserDetails usuario,
             Long idIntegrante,
             Pageable pageable
     ) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        buscarIntegrantePorIdYFamilia(idIntegrante, autenticado);
-        return recetaServ.obtenerPorFiltros(usuario, idIntegrante, null, null, "", pageable);
+        buscarIntegrantePorId(idIntegrante);
+        return recetaServ.obtenerPorFiltros(idIntegrante, null, null, "", pageable);
     }
 
     @Transactional(readOnly = true)
@@ -304,11 +285,9 @@ public class IntegranteServc {
             String nombreVacuna,
             EstadoVacunaEnum estado,
             Long idIntegrante,
-            CustomUserDetails usuario,
             Pageable pageable
     ) {
-        Usuario autenticado = buscarUsuarioPorId(usuario.getId());
-        Integrante integrante = buscarIntegrantePorIdYFamilia(idIntegrante, autenticado);
+        Integrante integrante = buscarIntegrantePorId(idIntegrante);
 
         // 1. Calcular edad actual del integrante en meses
         long edadEnMeses = ChronoUnit.MONTHS.between(integrante.getFechaNacimiento(), LocalDate.now());
@@ -394,11 +373,6 @@ public class IntegranteServc {
 
 
     // METODOS REUTILIZABLES
-    private Usuario buscarUsuarioPorId(Long id){
-        return usuarioRepo.findById(id)
-                .orElseThrow(() -> new UsuarioNoEncontradoException("Usuario no encontrado"));
-    }
-
     private Integrante toEntity(IntegranteRequest request){
         return Integrante.builder()
                 .nombre(request.nombre())
@@ -454,8 +428,8 @@ public class IntegranteServc {
         );
     }
 
-    private Integrante buscarIntegrantePorIdYFamilia(Long idIntegrante, Usuario autenticado){
-        return integranteRepo.findByIdAndFamilia(idIntegrante, autenticado.getFamilia())
+    private Integrante buscarIntegrantePorId(Long idIntegrante){
+        return integranteRepo.findByIdAndFamilia(idIntegrante, securityFacade.getFamilia())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Integrante con ID: "+idIntegrante+" no encontrado"));
     }
 
