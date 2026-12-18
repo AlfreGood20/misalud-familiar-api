@@ -1,10 +1,12 @@
 package io.github.alfregood20.apigestorfamiliarmedico.usuario;
 
+import io.github.alfregood20.apigestorfamiliarmedico.auth.enums.ProveedorAuthEnum;
 import io.github.alfregood20.apigestorfamiliarmedico.familia.Familia;
 import io.github.alfregood20.apigestorfamiliarmedico.usuario.enums.EstadoUsuarioEnum;
 import io.github.alfregood20.apigestorfamiliarmedico.usuario.enums.RolEnum;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
@@ -39,11 +41,14 @@ public class Usuario {
     @Column(nullable = false, unique = true)
     private String correo;
 
-    @Column(length = 20)
+    @Column(length = 20, nullable = true)
     private String telefono;
 
-    @Column(name = "contrasena_hash",nullable = false)
+    @Column(name = "contrasena_hash", nullable = true)
     private String contrasenaHash;
+
+    @Column(name = "foto_perfil", length = 500, nullable = true)
+    private String fotoPerfil;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -53,6 +58,14 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EstadoUsuarioEnum estado = EstadoUsuarioEnum.ACTIVO;
+
+    @Column(name = "id_google", nullable = true, unique = true)
+    private String googleId;
+
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "proveedor_auth", nullable = false)
+    private ProveedorAuthEnum proveedorAuth = ProveedorAuthEnum.LOCAL;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false, name = "fecha_registro")
