@@ -13,8 +13,6 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
-
-import java.lang.reflect.Array;
 import java.util.Arrays;
 import java.util.List;
 
@@ -49,7 +47,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
 
                         // Públicos y sesión
-                        .requestMatchers("/auth/login", "/auth/registro", "/health").permitAll()
+                        .requestMatchers("/auth/login", "/auth/registro", "/health", "/auth/google").permitAll()
                         .requestMatchers("/auth/me/**", "/auth/logout").authenticated()
 
                         // Documenatcion scalar + OpenApi
