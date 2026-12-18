@@ -1,11 +1,15 @@
 package io.github.alfregood20.apigestorfamiliarmedico.auth;
 
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
 import io.github.alfregood20.apigestorfamiliarmedico.auth.dto.*;
+import io.github.alfregood20.apigestorfamiliarmedico.auth.enums.ProveedorAuthEnum;
 import io.github.alfregood20.apigestorfamiliarmedico.configuration.CustomUserDetails;
 import io.github.alfregood20.apigestorfamiliarmedico.configuration.SecurityFacade;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.DuplicateException;
 import io.github.alfregood20.apigestorfamiliarmedico.exception.ReglaNegocioException;
-import io.github.alfregood20.apigestorfamiliarmedico.exception.UsuarioNoEncontradoException;
 import io.github.alfregood20.apigestorfamiliarmedico.familia.Familia;
 import io.github.alfregood20.apigestorfamiliarmedico.familia.FamiliaRepo;
 import io.github.alfregood20.apigestorfamiliarmedico.familia.dto.FamiliaResponse;
@@ -18,7 +22,9 @@ import io.github.alfregood20.apigestorfamiliarmedico.usuario.enums.RolEnum;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -28,6 +34,11 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.io.IOException;
+import java.security.GeneralSecurityException;
+import java.util.Collection;
+import java.util.Collections;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +51,9 @@ public class AuthServic {
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
     private final SecurityFacade securityFacade;
+
+    @Value("${google.client.id}")
+    private String googleClienteId;
 
     @Transactional
     public RegistroResponse registrar(RegistroRequest request){
@@ -96,6 +110,7 @@ public class AuthServic {
         );
     }
 
+    @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest requestBody, HttpServletRequest request, HttpServletResponse response){
 
         Authentication auth = authenticationManager.authenticate(
@@ -118,6 +133,99 @@ public class AuthServic {
                 user.getUsername(),
                 user.getRol()
         );
+    }
+
+    @Transactional
+    public LoginResponse loginGoogle(
+            LoginGoogleRequest body,
+            HttpServletRequest request,
+            HttpServletResponse response
+    ){
+        GoogleIdToken.Payload payload = verificarTokenGoogle(body.idToken());
+
+        if(!payload.getEmailVerified()){
+            throw new ReglaNegocioException("El correo de Google no está verificado");
+        }
+
+        // CUANDO EL USUARIO SE REGISTRA POR PRIMERA VEZ
+        Usuario usuario = usuarioRepo.findByGoogleId(payload.getSubject()).orElse(null);
+        if(usuario == null){
+
+            usuario = usuarioRepo.findByCorreo(payload.getEmail()).orElse(null);
+
+            // SI EL USUARIO NO ESTA REGISTRADO LO REGISTRAMOS
+            if(usuario == null){
+                Familia familia = Familia.builder()
+                        .nombre((String) payload.get("family_name") != null ? (String) payload.get("family_name") : "Indefinido")
+                        .build();
+
+                familia = familiaRepo.save(familia);
+
+                usuario = Usuario.builder()
+                        .familia(familia)
+                        .nombre((String) payload.get("given_name"))
+                        .apellidoPaterno((String) payload.get("family_name"))
+                        .correo(payload.getEmail())
+                        .fotoPerfil((String) payload.get("picture"))
+                        .rol(RolEnum.ADMIN)
+                        .googleId(payload.getSubject())
+                        .proveedorAuth(ProveedorAuthEnum.GOOGLE)
+                        .build();
+
+                usuarioRepo.save(usuario);
+            } else {
+                usuario.setGoogleId(payload.getSubject());
+                if (usuario.getFotoPerfil() == null) {
+                    usuario.setFotoPerfil((String) payload.get("picture"));
+                }
+                usuario = usuarioRepo.save(usuario);
+            }
+        }
+
+        // INICIAMOS SESSION
+        CustomUserDetails userDetails = new CustomUserDetails(usuario);
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                userDetails, null, userDetails.getAuthorities()
+        );
+
+        if (request.getSession(false) != null) {
+            request.changeSessionId();
+        }
+
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(auth);
+        SecurityContextHolder.setContext(context);
+        securityContextRepository.saveContext(context, request, response);
+
+        return new LoginResponse(
+                "Login con Google exitoso",
+                userDetails.getUsername(),
+                userDetails.getRol()
+        );
+    }
+
+    private GoogleIdToken.Payload verificarTokenGoogle(String idTokenString){
+
+        GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(
+                new NetHttpTransport(),
+                GsonFactory.getDefaultInstance()
+        )
+                .setAudience(Collections.singletonList(googleClienteId))
+                .build();
+
+        try {
+            GoogleIdToken idToken = verifier.verify(idTokenString);
+
+            if(idToken == null){
+                throw new BadCredentialsException("No se pudo validar la firma del token de Google");
+            }
+
+            return idToken.getPayload();
+        } catch (GeneralSecurityException | IOException e) {
+            throw new BadCredentialsException("No se pudo validar la firma del token de Google");
+        } catch (BadCredentialsException e) {
+            throw e;
+        }
     }
 
     @Transactional

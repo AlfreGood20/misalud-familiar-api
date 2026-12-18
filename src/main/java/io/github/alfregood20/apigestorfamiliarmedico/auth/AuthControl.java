@@ -40,6 +40,19 @@ public class AuthControl {
     }
 
     @Operation(
+            summary = "Iniciar sesión con Google",
+            description = "Este endpoint es **público**. Valida el `idToken` de Google, vincula la cuenta si el correo ya existe o registra una nueva familia y usuario si es la primera vez, e inicia la sesión."
+    )
+    @PostMapping("/google")
+    public ResponseEntity<LoginResponse> loginGoogle(
+            @Valid @RequestBody LoginGoogleRequest body,
+            HttpServletRequest request,
+            HttpServletResponse response
+    ){
+        return ResponseEntity.ok(authServic.loginGoogle(body, request, response));
+    }
+
+    @Operation(
             summary = "Cerrar sesion",
             description = "Este endpoint es para cerrar sesion del sistema todo aquel que este autenticado podra cerrar sesion"
     )
